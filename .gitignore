@@ -1,0 +1,45 @@
+# === Build outputs ===
+/target/
+/out/
+/build/
+
+# === IDE files (IntelliJ/JetBrains) ===
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# === OS-specific junk ===
+.DS_Store
+Thumbs.db
+
+# === Logs ===
+*.log
+
+# === Environment / secrets ===
+.env
+*.env
+*.local
+*.secret
+/secrets/
+
+# === Maven/Gradle wrappers and caches ===
+.mvn/wrapper/maven-wrapper.jar
+.mvn/wrapper/maven-wrapper.properties
+
+# === Temporary or generated files ===
+*.class
+*.war
+*.ear
+*.jar
+*.swp
+*.tmp
+
+# === Test reports and coverage ===
+/surefire-reports/
+/jacoco.exec
+
+# === Spring Boot specific ===
+/*.db
+/application-*.yml
+/application-*.properties
