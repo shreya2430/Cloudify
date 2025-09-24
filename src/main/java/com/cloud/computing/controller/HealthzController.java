@@ -35,7 +35,7 @@ public class HealthzController {
         }
     }
 
-    private static HttpHeaders noCacheHeaders() {
+    public static HttpHeaders noCacheHeaders() {
         HttpHeaders h = new HttpHeaders();
         h.add(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate");
         h.add(HttpHeaders.PRAGMA, "no-cache");
