@@ -39,6 +39,13 @@ public class ProductController {
                     "Query parameters are not allowed for this endpoint", httpRequest.getRequestURI());
         }
 
+        String authz = httpRequest.getHeader("Authorization");
+        if (authz != null && !authz.isBlank()) {
+            return createErrorResponse(HttpStatus.BAD_REQUEST,
+                    "Authorization header is not allowed for this public endpoint",
+                    httpRequest.getRequestURI());
+        }
+
         var principal = (UserPrincipal) auth.getPrincipal();
 
         try {
@@ -52,6 +59,13 @@ public class ProductController {
     @GetMapping(value = "/{productId}", produces = "application/json")
     public ResponseEntity<?> getProduct(@PathVariable long productId,
                                         HttpServletRequest request) {
+
+        String authz = request.getHeader("Authorization");
+        if (authz != null && !authz.isBlank()) {
+            return createErrorResponse(HttpStatus.BAD_REQUEST,
+                    "Authorization header is not allowed for this public endpoint",
+                    request.getRequestURI());
+        }
 
         if (productId <= 0) {
             return createErrorResponse(HttpStatus.BAD_REQUEST,
@@ -171,6 +185,14 @@ public class ProductController {
         } catch (UnauthorizedProductAccessException e) {
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), request.getRequestURI());
         }
+    }
+
+    @GetMapping(value = "/{productId}/**", produces = "application/json")
+    public ResponseEntity<?> getProductWithExtraPath(@PathVariable long productId,
+                                                     HttpServletRequest request) {
+        return createErrorResponse(HttpStatus.BAD_REQUEST,
+                "Extra path segments are not allowed for this endpoint",
+                request.getRequestURI());
     }
 
     @RequestMapping(value = "/{productId}", method = RequestMethod.HEAD)
