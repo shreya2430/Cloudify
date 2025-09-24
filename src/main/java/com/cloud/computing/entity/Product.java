@@ -3,10 +3,12 @@ package com.cloud.computing.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.Data;
 
 import java.time.Instant;
 
 @Entity
+@Data
 @Table(name = "products", indexes = {
         @Index(name = "idx_products_owner_user_id", columnList = "owner_user_id"),
         @Index(name = "idx_products_sku", columnList = "sku"),
@@ -31,8 +33,8 @@ public class Product {
     private String manufacturer;
 
     @Column(nullable = false)
-    @Min(value = 0, message = "Number of pages must be at least 0")
-    @Max(value = 100, message = "Number of pages cannot exceed 100")
+    @Min(value = 0, message = "Quantity must be at least 0")
+    @Max(value = 100, message = "Quantity cannot exceed 100")
     private Integer quantity;
 
     @Column(name = "date_added", nullable = false)
