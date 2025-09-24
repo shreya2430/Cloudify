@@ -31,6 +31,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/user/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/product/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/healthz").permitAll()
                         .anyRequest().authenticated()
                 )
