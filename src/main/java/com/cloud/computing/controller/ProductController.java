@@ -39,13 +39,6 @@ public class ProductController {
                     "Query parameters are not allowed for this endpoint", httpRequest.getRequestURI());
         }
 
-        String authz = httpRequest.getHeader("Authorization");
-        if (authz != null && !authz.isBlank()) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Authorization header is not allowed for this public endpoint",
-                    httpRequest.getRequestURI());
-        }
-
         var principal = (UserPrincipal) auth.getPrincipal();
 
         try {
