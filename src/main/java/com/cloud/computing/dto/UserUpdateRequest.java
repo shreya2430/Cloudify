@@ -11,11 +11,15 @@ public record UserUpdateRequest(
         @JsonProperty("first_name")
         @NotBlank(message = "firstName is required")
         String firstName,
+
         @JsonProperty("last_name")
         @NotBlank(message = "lastName is required")
         String lastName,
+
+        @NotBlank(message = "Password is required")
         @Size(min = 8, message = "Password must be at least 8 characters long")
         String password,
+
         @NotBlank(message = "email is required")
         @Email(message = "email must be valid")
         String username
