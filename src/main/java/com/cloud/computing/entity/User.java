@@ -1,6 +1,8 @@
 package com.cloud.computing.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 import java.time.Instant;
@@ -16,15 +18,18 @@ public class User {
     private long id;
 
     @Column(name="first_name",nullable = false)
+    @Pattern(regexp = "^[A-Za-z]+$", message = "First name must contain only letters")
     private String firstName;
 
     @Column(name="last_name",nullable = false)
+    @Pattern(regexp = "^[A-Za-z]+$", message = "Last name must contain only letters")
     private String lastName;
 
     @Column(name="password",nullable = false, length = 60)
     private String password;
 
     @Column(name="username", nullable = false, unique = true)
+    @Email(message = "Username must be a valid email address")
     private String username;
 
     @Column(name = "account_created", nullable = false)
