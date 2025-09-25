@@ -151,6 +151,9 @@ public class ProductService {
             product.setDateLastUpdated(Instant.now());
             productRepository.save(product);
         }
+        else{
+            throw new IllegalArgumentException("At least one field must be provided for PATCH");
+        }
     }
 
     public void deleteProduct(Long productId, Long authenticatedUserId) {

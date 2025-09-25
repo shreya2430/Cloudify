@@ -11,6 +11,7 @@ import com.cloud.computing.exception.UsernameChangeNotAllowedException;
 import com.cloud.computing.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -29,9 +30,50 @@ public class UserController {
         this.userService = userService;
     }
 
+    private static HttpHeaders allowForUserId() {
+        HttpHeaders h = new HttpHeaders();
+        h.add(HttpHeaders.ALLOW, "GET, PUT");           // what /v1/user/{id} supports
+        h.add("X-Content-Type-Options", "nosniff");
+        return h;
+    }
+
+    private static HttpHeaders allowForUserRoot() {
+        HttpHeaders h = new HttpHeaders();
+        h.add(HttpHeaders.ALLOW, "POST");               // what /v1/user supports
+        h.add("X-Content-Type-Options", "nosniff");
+        return h;
+    }
+
+    private boolean hasRequestBody(HttpServletRequest request) {
+        String contentLength = request.getHeader("Content-Length");
+        String transferEncoding = request.getHeader("Transfer-Encoding");
+        return (StringUtils.hasText(contentLength) && !"0".equals(contentLength)) ||
+                (StringUtils.hasText(transferEncoding) && transferEncoding.toLowerCase().contains("chunked"));
+    }
+
+    private ResponseEntity<ErrorResponse> createErrorResponse(HttpStatus status, String message, String path) {
+        ErrorResponse errorResponse = new ErrorResponse(
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                Instant.now().toString(),
+                path
+        );
+        return ResponseEntity.status(status).body(errorResponse);
+    }
+
     @PostMapping(consumes = "application/json", produces = "application/json")
-    public ResponseEntity<?> createUser(@Valid @RequestBody(required = true) UserCreateRequest user,
+    public ResponseEntity<?> createUser(@Valid @RequestBody UserCreateRequest user,
                                         HttpServletRequest request) {
+
+        // Reject Authorization header on public endpoint
+        String authz = request.getHeader("Authorization");
+        if (authz != null && !authz.isBlank()) {
+            return createErrorResponse(HttpStatus.BAD_REQUEST,
+                    "Authorization header is not allowed for this public endpoint",
+                    request.getRequestURI());
+        }
+
         if (user == null) {
             return createErrorResponse(HttpStatus.BAD_REQUEST,
                     "Request body cannot be empty", request.getRequestURI());
@@ -60,19 +102,16 @@ public class UserController {
                     "Invalid user ID", request.getRequestURI());
         }
 
-        // Check for unexpected query parameters
         if (!request.getParameterMap().isEmpty()) {
             return createErrorResponse(HttpStatus.BAD_REQUEST,
                     "Query parameters are not allowed for this endpoint", request.getRequestURI());
         }
 
-        // Check for request body (should not exist for GET)
         if (hasRequestBody(request)) {
             return createErrorResponse(HttpStatus.BAD_REQUEST,
                     "Request body is not allowed for GET requests", request.getRequestURI());
         }
 
-        // Check authorization first - user can only access their own data
         var principal = (UserPrincipal) auth.getPrincipal();
         if (principal.id() != userId) {
             return createErrorResponse(HttpStatus.FORBIDDEN,
@@ -93,19 +132,16 @@ public class UserController {
                                     Authentication auth,
                                     HttpServletRequest request) {
 
-        // Path variable validation
         if (userId <= 0) {
             return createErrorResponse(HttpStatus.BAD_REQUEST,
                     "Invalid user ID", request.getRequestURI());
         }
 
-        // Check for unexpected query parameters
         if (!request.getParameterMap().isEmpty()) {
             return createErrorResponse(HttpStatus.BAD_REQUEST,
                     "Query parameters are not allowed for this endpoint", request.getRequestURI());
         }
 
-        // Check authorization first - user can only update their own data
         var principal = (UserPrincipal) auth.getPrincipal();
         if (principal.id() != userId) {
             return createErrorResponse(HttpStatus.FORBIDDEN,
@@ -122,56 +158,43 @@ public class UserController {
         }
     }
 
-    // Block HEAD requests
-    @RequestMapping(value = "/{userId}", method = RequestMethod.HEAD)
-    public ResponseEntity<?> handleHead(@PathVariable long userId, HttpServletRequest request) {
-        return createErrorResponse(HttpStatus.METHOD_NOT_ALLOWED,
-                "HEAD method is not allowed", request.getRequestURI());
+    /* ---------- Wrong methods → 405 (no body) ---------- */
+
+    // POST/PATCH/DELETE on /v1/user/{id} are not supported -> 405
+    @PostMapping("/{userId}")
+    public ResponseEntity<Void> postNotAllowedOnUserId(@PathVariable long userId) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(allowForUserId())
+                .build();
     }
 
-    // Block OPTIONS requests
-    @RequestMapping(value = "/{userId}", method = RequestMethod.OPTIONS)
-    public ResponseEntity<?> handleOptions(@PathVariable long userId, HttpServletRequest request) {
-        return createErrorResponse(HttpStatus.METHOD_NOT_ALLOWED,
-                "OPTIONS method is not allowed", request.getRequestURI());
+    @PatchMapping("/{userId}")
+    public ResponseEntity<Void> patchNotAllowedOnUserId(@PathVariable long userId) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(allowForUserId())
+                .build();
     }
 
-    // Block HEAD requests for POST endpoint
-    @RequestMapping(method = RequestMethod.HEAD)
-    public ResponseEntity<?> handleHeadPost(HttpServletRequest request) {
-        return createErrorResponse(HttpStatus.METHOD_NOT_ALLOWED,
-                "HEAD method is not allowed", request.getRequestURI());
+    @DeleteMapping("/{userId}")
+    public ResponseEntity<Void> deleteNotAllowedOnUserId(@PathVariable long userId) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(allowForUserId())
+                .build();
     }
 
-    // Block OPTIONS requests for POST endpoint
-    @RequestMapping(method = RequestMethod.OPTIONS)
-    public ResponseEntity<?> handleOptionsPost(HttpServletRequest request) {
-        return createErrorResponse(HttpStatus.METHOD_NOT_ALLOWED,
-                "OPTIONS method is not allowed", request.getRequestURI());
+    // HEAD/OPTIONS on /v1/user/{id} -> 405 with Allow
+    @RequestMapping(value = "/{userId}", method = {RequestMethod.HEAD, RequestMethod.OPTIONS})
+    public ResponseEntity<Void> userIdHeadOptions(@PathVariable long userId) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(allowForUserId())
+                .build();
     }
 
-    /**
-     * Helper method to check if request has a body
-     */
-    private boolean hasRequestBody(HttpServletRequest request) {
-        String contentLength = request.getHeader("Content-Length");
-        String transferEncoding = request.getHeader("Transfer-Encoding");
-
-        return (StringUtils.hasText(contentLength) && !contentLength.equals("0")) ||
-                (StringUtils.hasText(transferEncoding) && transferEncoding.toLowerCase().contains("chunked"));
-    }
-
-    /**
-     * Helper method to create standardized error responses
-     */
-    private ResponseEntity<ErrorResponse> createErrorResponse(HttpStatus status, String message, String path) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                status.value(),
-                status.getReasonPhrase(),
-                message,
-                Instant.now().toString(),
-                path
-        );
-        return ResponseEntity.status(status).body(errorResponse);
+    // HEAD/OPTIONS on /v1/user -> 405 with Allow
+    @RequestMapping(method = {RequestMethod.HEAD, RequestMethod.OPTIONS})
+    public ResponseEntity<Void> userRootHeadOptions() {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(allowForUserRoot())
+                .build();
     }
 }
