@@ -1,6 +1,6 @@
 
 # ASSIGNMENT 1 
-# Health Check Service – PostgreSQL + Spring Boot
+# Health Check Service – PostgreSQL + Java +Spring Boot
 
 ## Prerequisites To Run the Application:
 ## 1. Configure Docker Environment
@@ -54,4 +54,104 @@
 ## Old container conflict:
 ```docker stop pg14``` && ```docker rm pg14```
 ```docker compose up -d```
+
+-------------------------------------------------------------------------------------
+# ASSIGNMENT 2
+## RESTful API - User and Product Management
+## Prerequisites
+
+- Follow the same environment setup and configuration as stated in Assignment 1 above
+- Ensure PostgreSQL is running via Docker Compose
+- Configure the same environment variables in your IDE
+
+# API Endpoints
+
+## User Management
+
+1. Create User
+- ```POST /v1/user```
+- Content-Type: application/json
+- No Authorization required
+- Response: 201 Created with user details in JSON format
+```json 
+{
+"email": "user@example.com",
+"password": "securePassword123",
+"first_name": "John",
+"last_name": "Doe"
+} 
+```
+2. Get User Information
+- ```GET /v1/user/{userId}```
+- Authorization: Basic [base64(email:password)]
+- Response: 200 OK with user details in JSON format
+
+3. Update User Information
+- ```PUT /v1/user/self```
+- Authorization: Basic [base64(email:password)]
+- Content-Type: application/json
+- Response: 204 No Content
+```json
+{
+"first_name": "UpdatedFirstName",
+"last_name": "UpdatedLastName",
+"password": "newPassword123"
+}
+```
+## Product Management
+
+1. Create Product
+```POST /v1/product```
+- Authorization: Basic [base64(email:password)]
+- Content-Type: application/json
+- Response: 201 Created with product details in JSON format
+```json
+{
+"name": "Product Name",
+"description": "Product Description",
+"sku": "PROD-12345",
+"manufacturer": "Manufacturer Name",
+"quantity": 10
+}
+```
+
+2. Get Product
+```GET /v1/product/{productId}```
+- No Authorization required
+- Response: 200 OK with product details in JSON format
+
+3. Update Product (PUT)
+```PUT /v1/product/{productId}```
+- Authorization: Basic [base64(email:password)]
+- Content-Type: application/json
+- All fields must be provided
+- Response: 204 No Content
+
+```json
+{
+"name": "Updated Product Name",
+"description": "Updated Description",
+"sku": "PROD-12345-UPDATED",
+"manufacturer": "Updated Manufacturer",
+"quantity": 15
+}
+```
+
+4. Update Product (PATCH)
+```PATCH /v1/product/{productId}```
+- Authorization: Basic [base64(email:password)]
+- Content-Type: application/json
+- Can update one or more fields
+- Response: 204 No Content
+```json
+{
+"quantity": 20
+}
+```
+
+5. Delete Product
+```DELETE /v1/product/{productId}```
+- Authorization: Basic [base64(email:password)]
+- Response: 204 No Content
+
 
