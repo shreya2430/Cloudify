@@ -31,6 +31,14 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         // Public endpoints
                         .requestMatchers(HttpMethod.GET, "/healthz/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/healthz/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/healthz/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/healthz").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/healthz").permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/healthz").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/healthz").permitAll()
+
+
                         .requestMatchers(HttpMethod.GET, "/v1/product/**").permitAll()
 
                         // User create (public) and allow POST to /v1/user/{id} so controller can 405 it
