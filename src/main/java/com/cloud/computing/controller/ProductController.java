@@ -210,7 +210,7 @@ public class ProductController {
         }
     }
 
-    /* ---------- Wrong methods → 405 (no body) ---------- */
+    /* Wrong methods → 405 (no body) */
 
     @PostMapping("/{productId}")
     public ResponseEntity<Void> postNotAllowedOnGetPath(@PathVariable long productId) {
