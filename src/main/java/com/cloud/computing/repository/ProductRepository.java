@@ -11,6 +11,4 @@ import java.util.Optional;
 public interface ProductRepository extends JpaRepository<Product, Long> {
     boolean existsBySkuIgnoreCase(String sku);
     Optional<Product> findBySkuIgnoreCase(String sku);
-    List<Product> findByOwnerUserId(Long ownerUserId);
-    boolean existsByIdAndOwnerUserId(Long id, Long ownerUserId);
 }
