@@ -50,10 +50,10 @@ jobs:
           done
 
       - name: Install project dependencies
-        run: ./mvnw dependency:resolve
+        run: mvn dependency:resolve
 
       - name: Run database migrations
-        run: ./mvnw flyway:migrate -Dflyway.url=jdbc:postgresql://localhost:5432/testdb -Dflyway.user=testuser -Dflyway.password=testpassword123
+        run: mvn flyway:migrate -Dflyway.url=jdbc:postgresql://localhost:5432/testdb -Dflyway.user=testuser -Dflyway.password=testpassword123
 
       - name: Execute all tests
-        run: ./mvnw clean verify
+        run: mvn clean verify
