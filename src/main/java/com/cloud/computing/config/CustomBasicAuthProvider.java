@@ -2,7 +2,10 @@ package com.cloud.computing.config;
 
 import com.cloud.computing.entity.User;
 import com.cloud.computing.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -14,6 +17,8 @@ import java.util.Collections;
 
 @Component
 public class CustomBasicAuthProvider implements AuthenticationProvider {
+    private static final Logger logger = LoggerFactory.getLogger(CustomBasicAuthProvider.class);
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -27,14 +32,25 @@ public class CustomBasicAuthProvider implements AuthenticationProvider {
         String username = authentication.getName();
         String password = authentication.getCredentials().toString();
 
-        User user = userRepository.findByUsernameIgnoreCase(username)
-                .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
+        try {
+            User user = userRepository.findByUsernameIgnoreCase(username)
+                    .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
 
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new BadCredentialsException("Invalid username or password");
+            if (!passwordEncoder.matches(password, user.getPassword())) {
+                throw new BadCredentialsException("Invalid username or password");
+            }
+
+            var principal = new UserPrincipal(user.getId(), user.getUsername());
+            return new UsernamePasswordAuthenticationToken(principal, null, Collections.emptyList());
+
+        } catch (BadCredentialsException e) {
+            // authentication failures through as 401
+            throw e;
+        } catch (Exception e) {
+            // Everything else (database errors, unexpected errors) becomes 503
+            logger.error("Service error during authentication: {}", e.getMessage());
+            throw new AuthenticationServiceException("Service temporarily unavailable", e);
         }
-        var principal = new UserPrincipal(user.getId(), user.getUsername());
-        return new UsernamePasswordAuthenticationToken(principal, null, Collections.emptyList());
     }
 
     @Override

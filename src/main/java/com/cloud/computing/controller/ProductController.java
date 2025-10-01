@@ -77,6 +77,8 @@ public class ProductController {
             return ResponseEntity.status(HttpStatus.CREATED).body(product);
         } catch (ProductAlreadyExistsException | IllegalArgumentException e) {
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), httpRequest.getRequestURI());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }
 
@@ -113,7 +115,11 @@ public class ProductController {
                     "Product not found", request.getRequestURI());
         }
 
-        return ResponseEntity.ok(product);
+        try{
+            return ResponseEntity.ok(product);
+        }catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
     }
 
     @GetMapping(value = "/{productId}/**", produces = "application/json")
@@ -149,6 +155,8 @@ public class ProductController {
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), httpRequest.getRequestURI());
         } catch (ProductAlreadyExistsException e) {
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), httpRequest.getRequestURI());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }
 
@@ -178,6 +186,8 @@ public class ProductController {
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), httpRequest.getRequestURI());
         } catch (ProductAlreadyExistsException | IllegalArgumentException e) {
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), httpRequest.getRequestURI());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }
 
@@ -207,6 +217,8 @@ public class ProductController {
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (UnauthorizedProductAccessException e) {
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), request.getRequestURI());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }
 
