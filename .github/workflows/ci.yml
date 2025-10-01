@@ -17,7 +17,7 @@ jobs:
           POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
           TZ: UTC
         options: >-
-          --health-cmd "pg_isready -U ${{ secrets.TEST_DB_USER }} -d ${{ secrets.TEST_DB_NAME }}"
+          --health-cmd "pg_isready"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
