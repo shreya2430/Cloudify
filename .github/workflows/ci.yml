@@ -12,12 +12,12 @@ jobs:
       postgres:
         image: postgres:14
         env:
-          POSTGRES_PASSWORD: testpassword123
-          POSTGRES_USER: testuser
-          POSTGRES_DB: testdb
+          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          POSTGRES_USER: ${{ secrets.TEST_DB_USER }}
+          POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
           TZ: UTC
         options: >-
-          --health-cmd "pg_isready -U testuser -d testdb"
+          --health-cmd "pg_isready -U ${{ secrets.TEST_DB_USER }} -d ${{ secrets.TEST_DB_NAME }}"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -36,15 +36,15 @@ jobs:
 
       - name: Set up database environment variables
         run: |
-          echo "DB_HOST=localhost" >> $GITHUB_ENV
-          echo "DB_PORT=5432" >> $GITHUB_ENV
-          echo "DB_NAME=testdb" >> $GITHUB_ENV
-          echo "DB_USER=testuser" >> $GITHUB_ENV
-          echo "DB_PASSWORD=testpassword123" >> $GITHUB_ENV
+          echo "DB_HOST=${{ secrets.TEST_DB_HOST }}" >> $GITHUB_ENV
+          echo "DB_PORT=${{ secrets.TEST_DB_PORT }}" >> $GITHUB_ENV
+          echo "DB_NAME=${{ secrets.TEST_DB_NAME }}" >> $GITHUB_ENV
+          echo "DB_USER=${{ secrets.TEST_DB_USER }}" >> $GITHUB_ENV
+          echo "DB_PASSWORD=${{ secrets.TEST_DB_PASSWORD }}" >> $GITHUB_ENV
 
       - name: Wait for PostgreSQL to be ready
         run: |
-          until pg_isready -h localhost -p 5432 -U testuser -d testdb; do
+          until pg_isready -h ${{ secrets.TEST_DB_HOST }} -p ${{ secrets.TEST_DB_PORT }} -U ${{ secrets.TEST_DB_USER }} -d ${{ secrets.TEST_DB_NAME }}; do
             echo "Waiting for PostgreSQL..."
             sleep 2
           done
@@ -53,7 +53,11 @@ jobs:
         run: mvn dependency:resolve
 
       - name: Run database migrations
-        run: mvn flyway:migrate -Dflyway.url=jdbc:postgresql://localhost:5432/testdb -Dflyway.user=testuser -Dflyway.password=testpassword123
+        run: |
+          mvn flyway:migrate \
+            -Dflyway.url=jdbc:postgresql://${{ secrets.TEST_DB_HOST }}:${{ secrets.TEST_DB_PORT }}/${{ secrets.TEST_DB_NAME }} \
+            -Dflyway.user=${{ secrets.TEST_DB_USER }} \
+            -Dflyway.password=${{ secrets.TEST_DB_PASSWORD }}
 
       - name: Execute all tests
         run: mvn clean verify
