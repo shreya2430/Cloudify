@@ -89,6 +89,8 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
         } catch (UserAlreadyExistsException e) {
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), request.getRequestURI());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }
 
@@ -123,6 +125,8 @@ public class UserController {
             return ResponseEntity.ok(user);
         } catch (UserNotFoundException e) {
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }
 
@@ -155,6 +159,8 @@ public class UserController {
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (UsernameChangeNotAllowedException e) {
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), request.getRequestURI());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }
 

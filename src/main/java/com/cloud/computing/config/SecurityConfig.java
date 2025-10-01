@@ -21,7 +21,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, CustomBasicAuthProvider provider) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, CustomBasicAuthProvider provider, CustomAuthenticationEntryPoint authEntryPoint) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -56,10 +56,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/v1/product/**", "/v1/user/**", "/healthz/**").permitAll()
                         .anyRequest().authenticated()
                 )
-                .httpBasic(h -> h.authenticationEntryPoint((req, res, ex) -> {
-                    res.addHeader("WWW-Authenticate", "Basic realm=\"api\"");
-                    res.setStatus(401);
-                }))
+                .httpBasic(h -> h.authenticationEntryPoint(authEntryPoint))  // Add authEntryPoint parameter
                 .build();
     }
 

@@ -3,12 +3,9 @@ package com.cloud.computing.controller;
 import com.cloud.computing.exception.DatabaseException;
 import com.cloud.computing.service.HealthzService;
 import jakarta.servlet.http.HttpServletRequest;
-import org.hibernate.exception.JDBCConnectionException;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,7 +19,7 @@ public class HealthzController {
 
     @GetMapping("/healthz")
     public ResponseEntity<Void> healthz(@RequestBody(required = false) String body,
-                                        HttpServletRequest request) {
+                                        HttpServletRequest request){
         // 1) Reject Authorization header
         String authz = request.getHeader("Authorization");
         if (authz != null && !authz.isBlank()) {
@@ -43,12 +40,10 @@ public class HealthzController {
         try {
             healthzService.recordHealthz();
             return new ResponseEntity<>(null, noCacheHeaders(), HttpStatus.OK);
-        } catch (DatabaseException | JDBCConnectionException |
-                 DataAccessException | CannotCreateTransactionException e) {
+        } catch (Exception e) {
             return new ResponseEntity<>(null, noCacheHeaders(), HttpStatus.SERVICE_UNAVAILABLE);
         }
     }
-
 
     @RequestMapping(value = "/healthz", method = {
             RequestMethod.HEAD, RequestMethod.OPTIONS,

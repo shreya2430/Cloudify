@@ -23,7 +23,6 @@ public record UserUpdateRequest(
         @Size(min = 8, message = "Password must be at least 8 characters long")
         String password,
 
-        @NotBlank(message = "email is required")
         @Email(message = "email must be valid")
         String username
 ) {
