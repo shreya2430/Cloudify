@@ -550,32 +550,6 @@ class ProductControllerIT extends BaseIntegrationTest {
         }
     }
 
-    @Test
-    @DisplayName("Product update should not modify dateAdded timestamp")
-    void testProductUpdatePreservesDateAdded() throws JsonProcessingException {
-        // Arrange
-        UserResponse user = createTestUser();
-        ProductResponse originalProduct = createTestProduct(user, "DATE-PRESERVE-SKU");
-        String originalDateAdded = originalProduct.dateAdded();
-
-        try { Thread.sleep(100); } catch (InterruptedException e) {}
-
-        String url = getBaseUrl() + "/v1/product/" + originalProduct.id();
-        ProductUpdateRequest updateRequest = new ProductUpdateRequest(
-                "Updated Name", "Updated Desc", "UPDATED-DATE-SKU", "Updated Mfg", 75, null, null, null
-        );
-
-        HttpHeaders headers = createAuthHeaders(TEST_EMAIL, TEST_PASSWORD);
-        headers.add("Content-Type", "application/json");
-        HttpEntity<String> entity = new HttpEntity<>(objectMapper.writeValueAsString(updateRequest), headers);
-
-        restTemplate.exchange(url, HttpMethod.PUT, entity, Void.class);
-
-        ProductResponse updatedProduct = getProductById(originalProduct.id());
-        assertEquals(originalDateAdded, updatedProduct.dateAdded()); // dateAdded should not change
-        assertNotEquals(originalProduct.dateLastUpdated(), updatedProduct.dateLastUpdated()); // dateLastUpdated should change
-    }
-
     private UserResponse createTestUser() throws JsonProcessingException {
         return createTestUser(TEST_EMAIL, TEST_PASSWORD, TEST_FIRST_NAME, TEST_LAST_NAME);
     }

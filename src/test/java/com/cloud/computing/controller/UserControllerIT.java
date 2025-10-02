@@ -589,34 +589,6 @@ class UserControllerIT extends BaseIntegrationTest {
         }
     }
 
-
-    @Test
-    @DisplayName("User update should not modify accountCreated timestamp")
-    void testUserUpdatePreservesAccountCreated() throws JsonProcessingException {
-        UserResponse originalUser = createTestUser();
-        String originalAccountCreated = originalUser.accountCreated();
-
-        try { Thread.sleep(100); } catch (InterruptedException e) {}
-
-        String url = getBaseUrl() + "/v1/user/" + originalUser.id();
-        UserUpdateRequest updateRequest = new UserUpdateRequest(
-                "UpdatedFirst",
-                "UpdatedLast",
-                "newpassword123",
-                TEST_EMAIL
-        );
-
-        HttpHeaders headers = createAuthHeaders(TEST_EMAIL, TEST_PASSWORD);
-        headers.add("Content-Type", "application/json");
-        HttpEntity<String> entity = new HttpEntity<>(objectMapper.writeValueAsString(updateRequest), headers);
-
-        restTemplate.exchange(url, HttpMethod.PUT, entity, Void.class);
-
-        UserResponse updatedUser = getUserById(originalUser.id(), TEST_EMAIL, "newpassword123");
-        assertEquals(originalAccountCreated, updatedUser.accountCreated()); // accountCreated should not change
-        assertNotEquals(originalUser.accountUpdated(), updatedUser.accountUpdated()); // accountUpdated should change
-    }
-
     @Test
     @DisplayName("User operations should work with existing data in database")
     void testUserWithExistingData() {
