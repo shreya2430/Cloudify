@@ -162,4 +162,49 @@
 - Authorization: Basic [base64(email:password)]
 - Response: 204 No Content
 
+## Deployment to Digital Ocean
+- Follow the steps below to deploy the application to Digital Ocean:
+- Log in to DigitalOcean → Click "Create" → "Droplets"
+- Choose Image: Ubuntu 24.04 LTS
+- Choose Size: Basic plan (2GB RAM recommended)
+- Choose Region: Select closest to you (eg - New York)
+- Authentication:
+  - Select "SSH keys"
+  - Add your existing SSH key (~/.ssh/id_rsa_digitalocean.pub)
+- Click "Create Droplet"
+  - Note the IP address (e.g., 68.183.151.93)
+
+- Upload Project Files to Droplet
+  - Use SCP upload project files to the droplet:
+  - Make sure you have .env file, webapp.zip, and setup.sh script ready.
+  - Run the following commands from your local machine terminal:
+  ```sh
+  scp -i ~/.ssh/id_rsa_digitalocean .env root@YOUR_DROPLET_IP:/tmp/
+  scp -i ~/.ssh/id_rsa_digitalocean webapp.zip root@YOUR_DROPLET_IP:/tmp/
+  scp -i ~/.ssh/id_rsa_digitalocean webapp/scripts/setup.sh root@YOUR_DROPLET_IP:/tmp/
+  ```
+- Connect to Droplet via SSH
+- ```sh
+  ssh -i ~/.ssh/id_rsa_digitalocean root@YOUR_DROPLET_IP
+  ```
+- Verify files are uploaded:
+- ```sh
+  ls -lh /tmp/webapp.zip /tmp/.env /tmp/setup.sh
+  ```
+- If needed, make setup.sh executable:
+- ```sh
+  chmod +x /tmp/setup.sh
+  ```
+- Run Setup Script
+- ```sh
+  bash /tmp/setup.sh /tmp/webapp.zip /tmp/.env
+  ``` 
+- Check User(webappuser) is running the application and not root:
+- ```sh
+  ps aux | grep java
+  # or check with maven command
+  ps aux | grep "mvn spring-boot:run" | grep -v grep | awk '{print $1}'
+  ```
+  
+
 
