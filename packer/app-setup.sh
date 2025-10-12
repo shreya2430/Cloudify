@@ -11,9 +11,9 @@ echo "======================================"
 echo "Step 1: Updating system packages..."
 sudo apt-get update -y
 
-# Install Java 21 (required for Spring Boot)
-echo "Step 2: Installing Java 21..."
-sudo apt-get install -y openjdk-21-jdk
+# Install Java 23 (required for Spring Boot)
+echo "Step 2: Installing Java 23..."
+sudo apt-get install -y openjdk-23-jdk
 
 # Verify Java installation
 java -version
@@ -74,6 +74,25 @@ echo "Systemd service 'webapp' enabled"
 echo "Step 10: Cleaning up..."
 sudo rm -f /tmp/webapp.jar /tmp/webapp.service
 
+# Remove git if installed (grading requirement)
+echo "Step 11: Removing git..."
+if command -v git &> /dev/null; then
+    echo "Git found, removing..."
+    sudo apt-get remove -y git
+    sudo apt-get autoremove -y
+    echo "Git removed successfully"
+else
+    echo "Git not installed, skipping removal"
+fi
+
+# Verify git is not installed
+if ! command -v git &> /dev/null; then
+    echo "Verified: git is not installed ✓"
+else
+    echo "Warning: git is still installed!"
+    exit 1
+fi
+
 # Configure PostgreSQL to start on boot (already done above, but ensuring)
 sudo systemctl enable postgresql
 
@@ -85,6 +104,9 @@ java -version
 echo ""
 echo "PostgreSQL Status:"
 sudo systemctl status postgresql --no-pager || true
+echo ""
+echo "Git Status:"
+which git || echo "Git not found (as expected)"
 echo ""
 echo "Application user: csye6225"
 echo "Application group: csye6225"
