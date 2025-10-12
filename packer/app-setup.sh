@@ -74,7 +74,7 @@ echo "Systemd service 'webapp' enabled"
 echo "Step 10: Cleaning up..."
 sudo rm -f /tmp/webapp.jar /tmp/webapp.service
 
-# Remove git if installed (grading requirement)
+# Remove git if installed
 echo "Step 11: Removing git..."
 if command -v git &> /dev/null; then
     echo "Git found, removing..."
