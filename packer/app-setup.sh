@@ -11,9 +11,9 @@ echo "======================================"
 echo "Step 1: Updating system packages..."
 sudo apt-get update -y
 
-# Install Java 23 (required for Spring Boot)
-echo "Step 2: Installing Java 23..."
-sudo apt-get install -y openjdk-23-jdk
+# Install Java 21 (required for Spring Boot)
+echo "Step 2: Installing Java 21..."
+sudo apt-get install -y openjdk-21-jdk
 
 # Verify Java installation
 java -version
