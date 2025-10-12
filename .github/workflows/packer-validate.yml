@@ -1,0 +1,58 @@
+name: Packer Validate
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'packer/**'
+
+jobs:
+  packer-validate:
+    runs-on: ubuntu-latest
+    name: Validate Packer Template
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@main
+        with:
+          version: 'latest'
+
+      - name: Initialize Packer
+        run: packer init packer/
+
+      - name: Format check Packer template
+        id: fmt
+        run: |
+          packer fmt -check packer/
+        continue-on-error: false
+
+      - name: Validate Packer template
+        id: validate
+        run: |
+          packer validate \
+            -var "aws_region=${{ secrets.AWS_REGION }}" \
+            -var "subnet_id=${{ secrets.SUBNET_ID }}" \
+            -var "ami_users=[]" \
+            packer/
+
+      - name: Comment PR on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const output = `#### Packer Format Check: \`${{ steps.fmt.outcome }}\`
+            #### Packer Validation: \`${{ steps.validate.outcome }}\`
+            
+            *Pusher: @${{ github.actor }}, Action: \`${{ github.event_name }}\`*`;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: output
+            })
