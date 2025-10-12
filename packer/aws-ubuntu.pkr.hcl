@@ -2,20 +2,20 @@ packer {
   required_plugins {
     amazon = {
       version = ">= 1.2.8"
-      source  = "github.com/hashicorp/amazon"
+source  = "github.com/hashicorp/amazon"
     }
   }
 }
 
 variable "aws_region" {
-  type        = string
+  type   = string
   description = "AWS region where AMI will be built"
 }
 
 variable "subnet_id" {
   type        = string
   description = "Subnet ID where Packer will launch the build instance"
-}
+
 
 variable "ami_users" {
   type        = list(string)
