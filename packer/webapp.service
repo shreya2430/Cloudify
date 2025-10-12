@@ -1,0 +1,33 @@
+[Unit]
+Description=CSYE 6225 Web Application
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=csye6225
+Group=csye6225
+
+# Environment file will be created at instance launch
+# The '-' prefix makes this optional - won't fail if file doesn't exist yet
+EnvironmentFile=-/opt/csye6225/webapp.env
+
+# Working directory and executable
+WorkingDirectory=/opt/csye6225
+ExecStart=/usr/bin/java -jar /opt/csye6225/webapp.jar
+
+# Restart policy
+Restart=on-failure
+RestartSec=10
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=webapp
+
+[Install]
+WantedBy=multi-user.target
