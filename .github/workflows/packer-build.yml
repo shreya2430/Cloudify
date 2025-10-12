@@ -14,16 +14,54 @@ jobs:
     runs-on: ubuntu-latest
     name: Build and Share AMI
 
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          POSTGRES_USER: ${{ secrets.TEST_DB_USER }}
+          POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
+          TZ: UTC
+        options: >-
+          --health-cmd "pg_isready"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+        ports:
+          - 5432:5432
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 23
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
+          java-version: '23'
           distribution: 'temurin'
           cache: 'maven'
+
+      - name: Set up database environment variables
+        run: |
+          echo "DB_HOST=${{ secrets.TEST_DB_HOST }}" >> $GITHUB_ENV
+          echo "DB_PORT=${{ secrets.TEST_DB_PORT }}" >> $GITHUB_ENV
+          echo "DB_NAME=${{ secrets.TEST_DB_NAME }}" >> $GITHUB_ENV
+          echo "DB_USER=${{ secrets.TEST_DB_USER }}" >> $GITHUB_ENV
+          echo "DB_PASSWORD=${{ secrets.TEST_DB_PASSWORD }}" >> $GITHUB_ENV
+
+      - name: Wait for PostgreSQL to be ready
+        run: |
+          until pg_isready -h ${{ secrets.TEST_DB_HOST }} -p ${{ secrets.TEST_DB_PORT }} -U ${{ secrets.TEST_DB_USER }} -d ${{ secrets.TEST_DB_NAME }}; do
+            echo "Waiting for PostgreSQL..."
+            sleep 2
+          done
+
+      - name: Run database migrations
+        run: |
+          mvn flyway:migrate \
+            -Dflyway.url=jdbc:postgresql://${{ secrets.TEST_DB_HOST }}:${{ secrets.TEST_DB_PORT }}/${{ secrets.TEST_DB_NAME }} \
+            -Dflyway.user=${{ secrets.TEST_DB_USER }} \
+            -Dflyway.password=${{ secrets.TEST_DB_PASSWORD }}
 
       - name: Run integration tests
         run: mvn verify
