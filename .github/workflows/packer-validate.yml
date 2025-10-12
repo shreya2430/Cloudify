@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'packer/**'
+      - '.github/workflows/packer-*.yml'
 
 jobs:
   packer-validate:
@@ -15,6 +16,24 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build application artifact (for Packer validation)
+        run: mvn clean package -DskipTests
+
+      - name: Verify JAR exists
+        run: |
+          if [ ! -f target/healthz_check-0.0.1-SNAPSHOT.jar ]; then
+            echo "Error: JAR file not found!"
+            exit 1
+          fi
+          ls -lh target/*.jar
 
       - name: Setup Packer
         uses: hashicorp/setup-packer@main
