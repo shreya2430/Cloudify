@@ -43,3 +43,8 @@ Thumbs.db
 /*.db
 /application-*.yml
 /application-*.properties
+
+# === Packer ===
+packer_cache/
+.packer.d/
+*.pkr.hcl.backup
