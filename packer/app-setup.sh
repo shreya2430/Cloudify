@@ -8,9 +8,15 @@ echo "Starting Packer AMI Setup"
 echo "======================================"
 
 # Database configuration from Packer environment variables
-DB_NAME="${DB_NAME:-csye6225}"
-DB_USER="${DB_USER:-csye6225}"
-DB_PASSWORD="${DB_PASSWORD:-csye6225}"
+DB_NAME="${DB_NAME}"
+DB_USER="${DB_USER}"
+DB_PASSWORD="${DB_PASSWORD}"
+
+if [ -z "$DB_NAME" ] || [ -z "$DB_USER" ] || [ -z "$DB_PASSWORD" ]; then
+    echo "ERROR: Database environment variables not set!"
+    echo "DB_NAME, DB_USER, and DB_PASSWORD must be provided"
+    exit 1
+fi
 
 echo "Database will be configured with:"
 echo "  Name: $DB_NAME"

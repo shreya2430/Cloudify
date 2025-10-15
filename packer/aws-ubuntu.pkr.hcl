@@ -42,20 +42,17 @@ variable "ssh_username" {
 variable "db_name" {
   type        = string
   description = "PostgreSQL database name"
-  default     = "csye6225"
 }
 
 variable "db_user" {
   type        = string
   description = "PostgreSQL database user"
-  default     = "csye6225"
 }
 
 variable "db_password" {
   type        = string
   description = "PostgreSQL database password"
   sensitive   = true
-  default     = "csye6225"
 }
 
 # Data source to get latest Ubuntu 24.04 LTS AMI dynamically
