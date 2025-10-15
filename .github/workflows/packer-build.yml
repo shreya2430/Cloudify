@@ -92,12 +92,15 @@ jobs:
       - name: Initialize Packer
         run: packer init packer/
 
-      - name: Build AMI
+      - name: Build AMI with Database Configuration
         run: |
           packer build \
             -var "aws_region=${{ secrets.AWS_REGION }}" \
             -var "subnet_id=${{ secrets.SUBNET_ID }}" \
             -var 'ami_users=["${{ secrets.DEMO_ACCOUNT_ID }}"]' \
+            -var "db_name=${{ secrets.TEST_DB_NAME }}" \
+            -var "db_user=${{ secrets.TEST_DB_USER }}" \
+            -var "db_password=${{ secrets.TEST_DB_PASSWORD }}" \
             packer/
 
       - name: Get AMI ID
