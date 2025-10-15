@@ -8,9 +8,12 @@ Type=simple
 User=csye6225
 Group=csye6225
 
-# Environment file will be created at instance launch
-# The '-' prefix makes this optional - won't fail if file doesn't exist yet
-EnvironmentFile=-/opt/csye6225/webapp.env
+# Static environment variables (database configured in AMI)
+Environment="DB_HOST=localhost"
+Environment="DB_PORT=5432"
+Environment="DB_NAME=csye6225"
+Environment="DB_USER=csye6225"
+Environment="DB_PASSWORD=csye6225"
 
 # Working directory and executable
 WorkingDirectory=/opt/csye6225

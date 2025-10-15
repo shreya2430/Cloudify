@@ -38,6 +38,26 @@ variable "ssh_username" {
   default = "ubuntu"
 }
 
+# Database configuration variables
+variable "db_name" {
+  type        = string
+  description = "PostgreSQL database name"
+  default     = "csye6225"
+}
+
+variable "db_user" {
+  type        = string
+  description = "PostgreSQL database user"
+  default     = "csye6225"
+}
+
+variable "db_password" {
+  type        = string
+  description = "PostgreSQL database password"
+  sensitive   = true
+  default     = "csye6225"
+}
+
 # Data source to get latest Ubuntu 24.04 LTS AMI dynamically
 data "amazon-ami" "ubuntu" {
   filters = {
@@ -46,7 +66,7 @@ data "amazon-ami" "ubuntu" {
     virtualization-type = "hvm"
   }
   most_recent = true
-  owners      = ["099720109477"] # Canonical's official AWS account ID
+  owners      = ["099720109477"]
   region      = var.aws_region
 }
 
@@ -94,8 +114,13 @@ build {
     destination = "/tmp/webapp.service"
   }
 
-  # Run setup script to install dependencies and configure application
+  # Pass database configuration to setup script
   provisioner "shell" {
     script = "packer/app-setup.sh"
+    environment_vars = [
+      "DB_NAME=${var.db_name}",
+      "DB_USER=${var.db_user}",
+      "DB_PASSWORD=${var.db_password}"
+    ]
   }
 }
