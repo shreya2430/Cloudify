@@ -4,9 +4,6 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - 'packer/**'
-      - '.github/workflows/packer-*.yml'
 
 jobs:
   packer-validate:
