@@ -4,10 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'src/**'
-      - 'packer/**'
-      - 'pom.xml'
 
 jobs:
   build-ami:
