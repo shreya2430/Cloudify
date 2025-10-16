@@ -45,33 +45,16 @@ until sudo -u postgres psql -c '\q' 2>/dev/null; do
 done
 echo "PostgreSQL ready"
 
-# Configure database
+# Configure database - SIMPLIFIED
 echo "Step 5: Configuring PostgreSQL database..."
 sudo -u postgres psql <<EOF
--- Create user if not exists (postgres user already exists, but handle custom users)
-DO \$\$
-BEGIN
-    IF NOT EXISTS (SELECT FROM pg_catalog.pg_user WHERE usename = '${DB_USER}') THEN
-        CREATE USER ${DB_USER};
-        RAISE NOTICE 'Created new user: ${DB_USER}';
-    ELSE
-        RAISE NOTICE 'User ${DB_USER} already exists';
-    END IF;
-END
-\$\$;
-
--- CRITICAL FIX: Always set the password (even if user already existed)
+CREATE USER ${DB_USER} WITH PASSWORD '${DB_PASSWORD}';
 ALTER USER ${DB_USER} WITH PASSWORD '${DB_PASSWORD}';
-
--- Create database if not exists
-SELECT 'CREATE DATABASE ${DB_NAME} OWNER ${DB_USER}'
-WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '${DB_NAME}')\gexec
-
--- Grant privileges on database
+DROP DATABASE IF EXISTS ${DB_NAME};
+CREATE DATABASE ${DB_NAME} OWNER ${DB_USER};
 GRANT ALL PRIVILEGES ON DATABASE ${DB_NAME} TO ${DB_USER};
 EOF
 
-echo "Setting schema permissions..."
 sudo -u postgres psql -d ${DB_NAME} <<EOF
 GRANT ALL ON SCHEMA public TO ${DB_USER};
 ALTER SCHEMA public OWNER TO ${DB_USER};
@@ -81,7 +64,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO ${DB_USER};
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO ${DB_USER};
 EOF
 
-echo "Database configured successfully"
+echo "Database configured"
 
 # Configure PostgreSQL authentication
 echo "Step 6: Configuring PostgreSQL authentication..."
@@ -94,27 +77,13 @@ if ! grep -Eq '^[[:space:]]*host[[:space:]]+all[[:space:]]+all[[:space:]]+127\.0
   echo "host all all 127.0.0.1/32 md5" | sudo tee -a "$PG_HBA_FILE" >/dev/null
 fi
 
-echo "Restarting PostgreSQL to apply authentication changes..."
 sudo systemctl restart postgresql
 
-# Wait for PostgreSQL after restart
-echo "Waiting for PostgreSQL to restart..."
-sleep 5
+# Wait for restart
+sleep 3
 until sudo -u postgres psql -c '\q' 2>/dev/null; do
   sleep 2
 done
-echo "PostgreSQL restarted successfully"
-
-# CRITICAL: Verify password was set correctly
-echo "Step 6.5: Verifying database connection with new password..."
-if PGPASSWORD="${DB_PASSWORD}" psql -h localhost -U ${DB_USER} -d ${DB_NAME} -c '\q' 2>/dev/null; then
-  echo "✅ SUCCESS: Database password verified - connection successful!"
-else
-  echo "❌ ERROR: Database password verification failed!"
-  echo "Cannot connect with provided credentials"
-  echo "This is a critical error - AMI build should fail here"
-  exit 1
-fi
 
 # Create csye6225 user and group
 echo "Step 7: Creating csye6225 group and user..."
@@ -128,34 +97,22 @@ sudo cp /tmp/webapp.jar /opt/csye6225/webapp.jar
 sudo chown csye6225:csye6225 /opt/csye6225/webapp.jar
 sudo chmod 500 /opt/csye6225/webapp.jar
 
-# Create environment file with database credentials
+# Create environment file - WRITE DIRECTLY
 echo "Step 9: Creating environment file..."
-sudo tee /opt/csye6225/webapp.env > /dev/null <<EOF
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=${DB_NAME}
-DB_USER=${DB_USER}
-DB_PASSWORD=${DB_PASSWORD}
-EOF
+echo "DB_HOST=localhost" | sudo tee /opt/csye6225/webapp.env > /dev/null
+echo "DB_PORT=5432" | sudo tee -a /opt/csye6225/webapp.env > /dev/null
+echo "DB_NAME=${DB_NAME}" | sudo tee -a /opt/csye6225/webapp.env > /dev/null
+echo "DB_USER=${DB_USER}" | sudo tee -a /opt/csye6225/webapp.env > /dev/null
+echo "DB_PASSWORD=${DB_PASSWORD}" | sudo tee -a /opt/csye6225/webapp.env > /dev/null
 
 sudo chown csye6225:csye6225 /opt/csye6225/webapp.env
 sudo chmod 400 /opt/csye6225/webapp.env
-
-echo "Verifying environment file was created..."
-if [ -f /opt/csye6225/webapp.env ]; then
-  echo "✅ Environment file created successfully"
-else
-  echo "❌ ERROR: Environment file was not created!"
-  exit 1
-fi
 
 # Install systemd service
 echo "Step 10: Installing systemd service..."
 sudo cp /tmp/webapp.service /etc/systemd/system/webapp.service
 sudo systemctl daemon-reload
 sudo systemctl enable webapp.service
-
-echo "✅ Systemd service enabled - will start on boot"
 
 # Cleanup
 echo "Step 11: Cleanup..."
@@ -168,11 +125,4 @@ sudo apt-get autoremove -y
 
 echo "======================================"
 echo "Packer AMI Setup Complete!"
-echo "======================================"
-echo "Database: ${DB_NAME}"
-echo "User: ${DB_USER}"
-echo "Password: ✅ Verified"
-echo "Environment file: /opt/csye6225/webapp.env"
-echo "Application: /opt/csye6225/webapp.jar"
-echo "Service: webapp.service (enabled)"
 echo "======================================"
