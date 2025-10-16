@@ -73,7 +73,6 @@ source "amazon-ebs" "ubuntu" {
   instance_type   = var.instance_type
   region          = var.aws_region
   ami_users       = var.ami_users
-  ami_public      = false
 
   # Use data source for latest Ubuntu 24.04 LTS
   source_ami   = data.amazon-ami.ubuntu.id
