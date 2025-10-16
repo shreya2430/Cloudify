@@ -68,7 +68,7 @@ data "amazon-ami" "ubuntu" {
 }
 
 source "amazon-ebs" "ubuntu" {
-  ami_name        = "${var.ami_prefix}-${formatdate("YYYY-MM-DD-hhmm", timestamp())}"
+  ami_name        = "${var.ami_prefix}-${formatdate("YYYY-MM-DD-HHmm", timestamp())}"
   ami_description = "AMI for CSYE 6225 Web Application"
   instance_type   = var.instance_type
   region          = var.aws_region
