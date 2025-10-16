@@ -14,7 +14,6 @@
 - Docker Compose automatically reads this file when you start the container.
 
 ## 2. Start PostgreSQL with Docker
-
 - From the project root run In terminal run this cmd to start PostgreSQL in a Docker container: 
 ```sh
      docker compose up -d
