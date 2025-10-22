@@ -1,4 +1,3 @@
-
 # ASSIGNMENT 1 
 # Health Check Service – PostgreSQL + Java +Spring Boot
 
