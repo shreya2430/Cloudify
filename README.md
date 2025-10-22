@@ -1,4 +1,3 @@
-
 # ASSIGNMENT 1 
 # Health Check Service – PostgreSQL + Java +Spring Boot
 
@@ -204,6 +203,8 @@
   # or check with maven command
   ps aux | grep "mvn spring-boot:run" | grep -v grep | awk '{print $1}'
   ```
+  
+Thank you for reviewing the README file! If you have any questions or need further assistance, feel free to ask.
   
 
 
