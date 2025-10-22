@@ -36,5 +36,5 @@ public class Image {
     private Long fileSize;
 
     @Column(name = "upload_date", nullable = false)
-    private Instant uploadDate;
+    private Instant dateCreated;  // Changed from uploadDate to dateCreated
 }

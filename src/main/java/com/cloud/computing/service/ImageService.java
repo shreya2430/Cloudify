@@ -70,7 +70,7 @@ public class ImageService {
         image.setS3Key(s3Key);
         image.setContentType(contentType);
         image.setFileSize(file.getSize());
-        image.setUploadDate(Instant.now());
+        image.setDateCreated(Instant.now());
 
         Image savedImage = imageRepository.save(image);
         return toImageResponse(savedImage);
@@ -130,10 +130,8 @@ public class ImageService {
                 image.getId(),
                 image.getProductId(),
                 image.getFileName(),
-                image.getS3Key(),
-                image.getContentType(),
-                image.getFileSize(),
-                image.getUploadDate().toString()
+                image.getDateCreated().toString(),
+                image.getS3Key()  // Maps to s3_bucket_path in response
         );
     }
 }

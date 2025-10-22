@@ -40,6 +40,7 @@ public class ImageController {
         return ResponseEntity.status(status).body(errorResponse);
     }
 
+    // POST - Upload Image (AUTHENTICATED)
     @PostMapping(consumes = "multipart/form-data", produces = "application/json")
     public ResponseEntity<?> uploadImage(@PathVariable Long productId,
                                          @RequestParam("file") MultipartFile file,
@@ -75,6 +76,7 @@ public class ImageController {
         }
     }
 
+    // GET - List All Images (PUBLIC)
     @GetMapping(produces = "application/json")
     public ResponseEntity<?> getProductImages(@PathVariable Long productId,
                                               HttpServletRequest request) {
@@ -106,6 +108,7 @@ public class ImageController {
         }
     }
 
+    // GET - Single Image (PUBLIC)
     @GetMapping(value = "/{imageId}", produces = "application/json")
     public ResponseEntity<?> getImageById(@PathVariable Long productId,
                                           @PathVariable Long imageId,
@@ -138,6 +141,7 @@ public class ImageController {
         }
     }
 
+    // DELETE - Delete Image (AUTHENTICATED)
     @DeleteMapping(value = "/{imageId}")
     public ResponseEntity<?> deleteImage(@PathVariable Long productId,
                                          @PathVariable Long imageId,
