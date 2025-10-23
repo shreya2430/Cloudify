@@ -34,13 +34,15 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Set up database environment variables
+      - name: Set up database and S3 environment variables
         run: |
           echo "DB_HOST=${{ secrets.TEST_DB_HOST }}" >> $GITHUB_ENV
           echo "DB_PORT=${{ secrets.TEST_DB_PORT }}" >> $GITHUB_ENV
           echo "DB_NAME=${{ secrets.TEST_DB_NAME }}" >> $GITHUB_ENV
           echo "DB_USER=${{ secrets.TEST_DB_USER }}" >> $GITHUB_ENV
           echo "DB_PASSWORD=${{ secrets.TEST_DB_PASSWORD }}" >> $GITHUB_ENV
+          echo "S3_BUCKET_NAME=${{ secrets.TEST_S3_BUCKET }}" >> $GITHUB_ENV
+          echo "AWS_REGION=${{ secrets.AWS_REGION }}" >> $GITHUB_ENV
 
       - name: Wait for PostgreSQL to be ready
         run: |

@@ -1,14 +1,13 @@
 [Unit]
 Description=CSYE 6225 Web Application
-After=network.target postgresql.service
-Wants=postgresql.service
+After=network.target
 
 [Service]
 Type=simple
 User=csye6225
 Group=csye6225
 
-# Read environment variables from file created during AMI build
+# Read environment variables from file created by user data
 EnvironmentFile=/opt/csye6225/webapp.env
 
 # Working directory and executable

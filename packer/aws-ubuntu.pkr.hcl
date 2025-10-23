@@ -38,23 +38,6 @@ variable "ssh_username" {
   default = "ubuntu"
 }
 
-# Database configuration variables
-variable "db_name" {
-  type        = string
-  description = "PostgreSQL database name"
-}
-
-variable "db_user" {
-  type        = string
-  description = "PostgreSQL database user"
-}
-
-variable "db_password" {
-  type        = string
-  description = "PostgreSQL database password"
-  sensitive   = true
-}
-
 # Data source to get latest Ubuntu 24.04 LTS AMI dynamically
 data "amazon-ami" "ubuntu" {
   filters = {
@@ -114,10 +97,5 @@ build {
   # Pass database configuration to setup script
   provisioner "shell" {
     script = "packer/app-setup.sh"
-    environment_vars = [
-      "DB_NAME=${var.db_name}",
-      "DB_USER=${var.db_user}",
-      "DB_PASSWORD=${var.db_password}"
-    ]
   }
 }
