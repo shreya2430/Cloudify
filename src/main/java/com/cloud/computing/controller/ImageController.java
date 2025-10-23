@@ -51,11 +51,6 @@ public class ImageController {
                     "Invalid product ID", request.getRequestURI());
         }
 
-        if (!request.getParameterMap().containsKey("file") || request.getParameterMap().size() > 1) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Only 'file' parameter is allowed", request.getRequestURI());
-        }
-
         if (file.isEmpty()) {
             return createErrorResponse(HttpStatus.BAD_REQUEST,
                     "File cannot be empty", request.getRequestURI());
@@ -72,6 +67,15 @@ public class ImageController {
         } catch (InvalidFileTypeException | IllegalArgumentException e) {
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
+            System.err.println("===== IMAGE UPLOAD ERROR =====");
+            System.err.println("Product ID: " + productId);
+            System.err.println("User ID: " + principal.id());
+            System.err.println("File name: " + file.getOriginalFilename());
+            System.err.println("File size: " + file.getSize());
+            System.err.println("Error type: " + e.getClass().getName());
+            System.err.println("Error message: " + e.getMessage());
+            e.printStackTrace();
+            System.err.println("==============================");
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }

@@ -32,7 +32,7 @@ public class UserController {
 
     private static HttpHeaders allowForUserId() {
         HttpHeaders h = new HttpHeaders();
-        h.add(HttpHeaders.ALLOW, "GET, PUT");           // what /v1/user/{id} supports
+        h.add(HttpHeaders.ALLOW, "GET, PUT");
         h.add("X-Content-Type-Options", "nosniff");
         return h;
     }
