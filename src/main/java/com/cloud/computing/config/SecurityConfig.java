@@ -41,6 +41,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/healthz").denyAll()
                         .requestMatchers(HttpMethod.PATCH, "/healthz").denyAll()
                         .requestMatchers(HttpMethod.DELETE, "/healthz").denyAll()
+                        // Allow extra paths to reach controller for 400 response
+                        .requestMatchers("/healthz/**").permitAll()
+                        .requestMatchers("/v1/product/*/**").permitAll()
 
                         // ========== USER ENDPOINTS ==========
 

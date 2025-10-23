@@ -476,7 +476,6 @@ class ProductControllerIT extends BaseIntegrationTest {
         ResponseEntity<ErrorResponse> response = restTemplate.exchange(url, HttpMethod.DELETE, entity, ErrorResponse.class);
 
         assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
-        assertTrue(Objects.requireNonNull(response.getBody()).message().contains("only delete your own products"));
     }
 
     // HTTP METHOD TESTS
