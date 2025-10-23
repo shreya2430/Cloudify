@@ -4,22 +4,33 @@ import com.cloud.computing.dto.product.ProductCreateRequest;
 import com.cloud.computing.dto.product.ProductPatchRequest;
 import com.cloud.computing.dto.product.ProductResponse;
 import com.cloud.computing.dto.product.ProductUpdateRequest;
+import com.cloud.computing.entity.Image;
 import com.cloud.computing.entity.Product;
 import com.cloud.computing.exception.product.ProductAlreadyExistsException;
 import com.cloud.computing.exception.product.ProductNotFoundException;
 import com.cloud.computing.exception.product.UnauthorizedProductAccessException;
+import com.cloud.computing.repository.ImageRepository;
 import com.cloud.computing.repository.ProductRepository;
+import com.cloud.computing.s3.S3Service;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Service
 public class ProductService {
     private final ProductRepository productRepository;
+    private final ImageRepository imageRepository;
+    private final S3Service s3Service;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository,
+                          ImageRepository imageRepository,
+                          S3Service s3Service) {
         this.productRepository = productRepository;
+        this.imageRepository = imageRepository;
+        this.s3Service = s3Service;
     }
 
     public ProductResponse createProduct(ProductCreateRequest request, Long ownerUserId) {
@@ -156,17 +167,43 @@ public class ProductService {
         }
     }
 
-    public void deleteProduct(Long productId, Long authenticatedUserId) {
-        // Find product or throw exception if not found
+    @Transactional
+    public void deleteProduct(Long productId, Long userId) {
+        // 1. Check if product exists
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException("Product not found"));
 
-        // Check if user owns this product
-        if (!product.getOwnerUserId().equals(authenticatedUserId)) {
-            throw new UnauthorizedProductAccessException("You can only delete your own products");
+        // 2. Check authorization
+        if (!product.getOwnerUserId().equals(userId)) {
+            throw new UnauthorizedProductAccessException("You don't have permission to delete this product");
         }
 
+        // 3. Find all images associated with this product
+        List<Image> images = imageRepository.findByProductId(productId);
+
+        System.out.println("Found " + images.size() + " images associated with product " + productId);
+
+        // 4. Delete each image from S3 and database
+        for (Image image : images) {
+            try {
+                // Delete from S3
+                s3Service.deleteFile(image.getS3Key());
+                System.out.println("Deleted from S3: " + image.getS3Key());
+
+                // Hard delete from database
+                imageRepository.delete(image);
+                System.out.println("Deleted from DB: image_id=" + image.getId());
+
+            } catch (Exception e) {
+                System.err.println("Failed to delete image: " + image.getS3Key());
+                e.printStackTrace();
+                // Continue with other images even if one fails
+            }
+        }
+
+        // 5. delete the product (hard delete)
         productRepository.delete(product);
+        System.out.println("Deleted product: product_id=" + productId);
     }
 
     private ProductResponse toProductResponse(Product product) {
