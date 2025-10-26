@@ -1,5 +1,8 @@
 package com.cloud.computing.s3;
 
+import com.cloud.computing.service.MetricsService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -14,6 +17,8 @@ import java.util.UUID;
 @Service
 public class S3Service {
 
+    private static final Logger logger = LoggerFactory.getLogger(S3Service.class);
+
     @Value("${aws.s3.bucket.name}")
     private String bucketName;
 
@@ -21,6 +26,11 @@ public class S3Service {
     private String region;
 
     private S3Client s3Client;
+    private final MetricsService metricsService;
+
+    public S3Service(MetricsService metricsService) {
+        this.metricsService = metricsService;
+    }
 
     @PostConstruct
     public void init() {
@@ -28,6 +38,7 @@ public class S3Service {
         this.s3Client = S3Client.builder()
                 .region(Region.of(region))
                 .build();
+        logger.info("S3Client initialized for region: {} and bucket: {}", region, bucketName);
     }
 
     /**
@@ -52,7 +63,13 @@ public class S3Service {
                 .contentLength(contentLength)
                 .build();
 
-        s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(inputStream, contentLength));
+        long s3StartTime = System.currentTimeMillis();
+        try {
+            s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(inputStream, contentLength));
+            logger.info("S3 putObject successful: key={}, size={} bytes", s3Key, contentLength);
+        } finally {
+            metricsService.recordS3OperationTime("putObject", s3StartTime);
+        }
 
         return s3Key;
     }
@@ -67,7 +84,13 @@ public class S3Service {
                 .key(s3Key)
                 .build();
 
-        s3Client.deleteObject(deleteObjectRequest);
+        long s3StartTime = System.currentTimeMillis();
+        try {
+            s3Client.deleteObject(deleteObjectRequest);
+            logger.info("S3 deleteObject successful: key={}", s3Key);
+        } finally {
+            metricsService.recordS3OperationTime("deleteObject", s3StartTime);
+        }
     }
 
     /**
@@ -81,6 +104,13 @@ public class S3Service {
                 .key(s3Key)
                 .build();
 
-        return s3Client.headObject(headObjectRequest);
+        long s3StartTime = System.currentTimeMillis();
+        try {
+            HeadObjectResponse response = s3Client.headObject(headObjectRequest);
+            logger.info("S3 headObject successful: key={}", s3Key);
+            return response;
+        } finally {
+            metricsService.recordS3OperationTime("headObject", s3StartTime);
+        }
     }
 }
