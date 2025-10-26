@@ -94,6 +94,12 @@ build {
     destination = "/tmp/webapp.service"
   }
 
+  # Upload CloudWatch config file
+  provisioner "file" {
+    source      = "packer/cloudwatch-config.json"
+    destination = "/tmp/cloudwatch-config.json"
+  }
+
   # Pass database configuration to setup script
   provisioner "shell" {
     script = "packer/app-setup.sh"

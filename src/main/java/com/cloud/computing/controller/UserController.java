@@ -8,9 +8,12 @@ import com.cloud.computing.dto.UserUpdateRequest;
 import com.cloud.computing.exception.UserAlreadyExistsException;
 import com.cloud.computing.exception.UserNotFoundException;
 import com.cloud.computing.exception.UsernameChangeNotAllowedException;
+import com.cloud.computing.service.MetricsService;
 import com.cloud.computing.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,10 +27,13 @@ import java.time.Instant;
 @RequestMapping("/v1/user")
 public class UserController {
 
+    private static final Logger logger = LoggerFactory.getLogger(UserController.class);
     private final UserService userService;
+    private final MetricsService metricsService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, MetricsService metricsService) {
         this.userService = userService;
+        this.metricsService = metricsService;
     }
 
     private static HttpHeaders allowForUserId() {
@@ -39,7 +45,7 @@ public class UserController {
 
     private static HttpHeaders allowForUserRoot() {
         HttpHeaders h = new HttpHeaders();
-        h.add(HttpHeaders.ALLOW, "POST");               // what /v1/user supports
+        h.add(HttpHeaders.ALLOW, "POST");
         h.add("X-Content-Type-Options", "nosniff");
         return h;
     }
@@ -65,32 +71,48 @@ public class UserController {
     @PostMapping(consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> createUser(@Valid @RequestBody UserCreateRequest user,
                                         HttpServletRequest request) {
+        long startTime = System.currentTimeMillis();
+        String endpoint = "/v1/user";
+        String method = "POST";
 
-        // Reject Authorization header on public endpoint
-        String authz = request.getHeader("Authorization");
-        if (authz != null && !authz.isBlank()) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Authorization header is not allowed for this public endpoint",
-                    request.getRequestURI());
-        }
-
-        if (user == null) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Request body cannot be empty", request.getRequestURI());
-        }
-
-        if (!request.getParameterMap().isEmpty()) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Query parameters are not allowed for this endpoint", request.getRequestURI());
-        }
+        logger.info("POST request received at {}", endpoint);
+        metricsService.incrementApiCounter(endpoint, method);
 
         try {
+            // Reject Authorization header on public endpoint
+            String authz = request.getHeader("Authorization");
+            if (authz != null && !authz.isBlank()) {
+                logger.warn("Authorization header provided on public endpoint: {}", endpoint);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Authorization header is not allowed for this public endpoint",
+                        request.getRequestURI());
+            }
+
+            if (user == null) {
+                logger.warn("Empty request body received at {}", endpoint);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Request body cannot be empty", request.getRequestURI());
+            }
+
+            if (!request.getParameterMap().isEmpty()) {
+                logger.warn("Query parameters provided at {}", endpoint);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Query parameters are not allowed for this endpoint", request.getRequestURI());
+            }
+
             UserResponse createdUser = userService.createUser(user);
+            logger.info("User created successfully with ID: {}", createdUser.id());
             return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
+
         } catch (UserAlreadyExistsException e) {
+            logger.error("User creation failed: {}", e.getMessage());
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
+            logger.error("Service unavailable during user creation: ", e);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        } finally {
+            metricsService.recordApiTime(endpoint, method, startTime);
+            logger.debug("POST {} completed in {}ms", endpoint, System.currentTimeMillis() - startTime);
         }
     }
 
@@ -98,35 +120,52 @@ public class UserController {
     public ResponseEntity<?> get(@PathVariable long userId,
                                  Authentication auth,
                                  HttpServletRequest request) {
+        long startTime = System.currentTimeMillis();
+        String endpoint = "/v1/user/{userId}";
+        String method = "GET";
 
-        if (userId <= 0) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Invalid user ID", request.getRequestURI());
-        }
-
-        if (!request.getParameterMap().isEmpty()) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Query parameters are not allowed for this endpoint", request.getRequestURI());
-        }
-
-        if (hasRequestBody(request)) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Request body is not allowed for GET requests", request.getRequestURI());
-        }
-
-        var principal = (UserPrincipal) auth.getPrincipal();
-        if (principal.id() != userId) {
-            return createErrorResponse(HttpStatus.FORBIDDEN,
-                    "Forbidden: access denied", request.getRequestURI());
-        }
+        logger.info("GET request received at {} for userId: {}", endpoint, userId);
+        metricsService.incrementApiCounter(endpoint, method);
 
         try {
+            if (userId <= 0) {
+                logger.warn("Invalid user ID provided: {}", userId);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Invalid user ID", request.getRequestURI());
+            }
+
+            if (!request.getParameterMap().isEmpty()) {
+                logger.warn("Query parameters provided at {}", endpoint);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Query parameters are not allowed for this endpoint", request.getRequestURI());
+            }
+
+            if (hasRequestBody(request)) {
+                logger.warn("Request body provided in GET request at {}", endpoint);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Request body is not allowed for GET requests", request.getRequestURI());
+            }
+
+            var principal = (UserPrincipal) auth.getPrincipal();
+            if (principal.id() != userId) {
+                logger.warn("Forbidden access attempt: user {} tried to access user {}", principal.id(), userId);
+                return createErrorResponse(HttpStatus.FORBIDDEN,
+                        "Forbidden: access denied", request.getRequestURI());
+            }
+
             UserResponse user = userService.getUserById(userId);
+            logger.info("User retrieved successfully: {}", userId);
             return ResponseEntity.ok(user);
+
         } catch (UserNotFoundException e) {
+            logger.error("User not found: {}", e.getMessage());
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
+            logger.error("Service unavailable during user retrieval: ", e);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        } finally {
+            metricsService.recordApiTime(endpoint, method, startTime);
+            logger.debug("GET {} completed in {}ms", endpoint, System.currentTimeMillis() - startTime);
         }
     }
 
@@ -135,32 +174,49 @@ public class UserController {
                                     @Valid @RequestBody UserUpdateRequest req,
                                     Authentication auth,
                                     HttpServletRequest request) {
+        long startTime = System.currentTimeMillis();
+        String endpoint = "/v1/user/{userId}";
+        String method = "PUT";
 
-        if (userId <= 0) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Invalid user ID", request.getRequestURI());
-        }
-
-        if (!request.getParameterMap().isEmpty()) {
-            return createErrorResponse(HttpStatus.BAD_REQUEST,
-                    "Query parameters are not allowed for this endpoint", request.getRequestURI());
-        }
-
-        var principal = (UserPrincipal) auth.getPrincipal();
-        if (principal.id() != userId) {
-            return createErrorResponse(HttpStatus.FORBIDDEN,
-                    "Forbidden: access denied", request.getRequestURI());
-        }
+        logger.info("PUT request received at {} for userId: {}", endpoint, userId);
+        metricsService.incrementApiCounter(endpoint, method);
 
         try {
+            if (userId <= 0) {
+                logger.warn("Invalid user ID provided: {}", userId);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Invalid user ID", request.getRequestURI());
+            }
+
+            if (!request.getParameterMap().isEmpty()) {
+                logger.warn("Query parameters provided at {}", endpoint);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Query parameters are not allowed for this endpoint", request.getRequestURI());
+            }
+
+            var principal = (UserPrincipal) auth.getPrincipal();
+            if (principal.id() != userId) {
+                logger.warn("Forbidden access attempt: user {} tried to update user {}", principal.id(), userId);
+                return createErrorResponse(HttpStatus.FORBIDDEN,
+                        "Forbidden: access denied", request.getRequestURI());
+            }
+
             userService.updateUser(req, userId);
+            logger.info("User updated successfully: {}", userId);
             return ResponseEntity.noContent().build();
+
         } catch (UserNotFoundException e) {
+            logger.error("User not found: {}", e.getMessage());
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (UsernameChangeNotAllowedException e) {
+            logger.error("Username change not allowed: {}", e.getMessage());
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
+            logger.error("Service unavailable during user update: ", e);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        } finally {
+            metricsService.recordApiTime(endpoint, method, startTime);
+            logger.debug("PUT {} completed in {}ms", endpoint, System.currentTimeMillis() - startTime);
         }
     }
 

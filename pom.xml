@@ -79,6 +79,15 @@
             <artifactId>s3</artifactId>
             <version>2.20.26</version>
         </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-core</artifactId>
+        </dependency>
+        <!-- StatsD registry for sending metrics to CloudWatch -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-statsd</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

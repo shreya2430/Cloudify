@@ -36,12 +36,29 @@ sudo cp /tmp/webapp.service /etc/systemd/system/webapp.service
 sudo systemctl daemon-reload
 sudo systemctl enable webapp.service
 
+# Install CloudWatch Agent
+echo "Step 6: Installing CloudWatch Agent..."
+wget https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+sudo dpkg -i -E ./amazon-cloudwatch-agent.deb
+rm -f ./amazon-cloudwatch-agent.deb
+
+# Copy CloudWatch config to the right location
+sudo mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
+sudo cp /tmp/cloudwatch-config.json /opt/aws/amazon-cloudwatch-agent/etc/cloudwatch-config.json
+sudo chown root:root /opt/aws/amazon-cloudwatch-agent/etc/cloudwatch-config.json
+sudo chmod 644 /opt/aws/amazon-cloudwatch-agent/etc/cloudwatch-config.json
+
+# Create logs directory for application
+sudo mkdir -p /opt/csye6225/logs
+sudo chown csye6225:csye6225 /opt/csye6225/logs
+sudo chmod 755 /opt/csye6225/logs
+
 # Cleanup
-echo "Step 6: Cleanup..."
+echo "Step 7: Cleanup..."
 sudo rm -f /tmp/webapp.jar /tmp/webapp.service
 
 # Remove git
-echo "Step 7: Removing git..."
+echo "Step 8: Removing git..."
 sudo apt-get remove -y git 2>/dev/null || true
 sudo apt-get autoremove -y
 
