@@ -34,7 +34,6 @@ sudo chmod 500 /opt/csye6225/webapp.jar
 echo "Step 5: Installing systemd service..."
 sudo cp /tmp/webapp.service /etc/systemd/system/webapp.service
 sudo systemctl daemon-reload
-sudo systemctl enable webapp.service
 
 # Install CloudWatch Agent
 echo "Step 6: Installing CloudWatch Agent..."
