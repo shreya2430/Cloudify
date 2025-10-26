@@ -22,9 +22,9 @@ RestartSec=10
 NoNewPrivileges=true
 PrivateTmp=true
 
-# Logging
-StandardOutput=journal
-StandardError=journal
+# Logging to file (CloudWatch will pick it up)
+StandardOutput=append:/opt/csye6225/logs/application.log
+StandardError=append:/opt/csye6225/logs/application.log
 SyslogIdentifier=webapp
 
 [Install]
