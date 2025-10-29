@@ -204,6 +204,16 @@
   ps aux | grep "mvn spring-boot:run" | grep -v grep | awk '{print $1}'
   ```
   
+- Useful commands for server
+```bash
+  # connect to server
+    ssh -i ~/.ssh/csye6225-aws ubuntu@$PUBLIC_IP
+  # check service status
+    sudo systemctl status webapp.service
+  # check live logs
+    sudo tail -f /opt/csye6225/logs/application.log -> to check live logs
+```
+  
 Thank you for reviewing the README file! If you have any questions or need further assistance, feel free to ask.
   
 
