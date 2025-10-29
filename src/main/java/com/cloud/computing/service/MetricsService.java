@@ -18,36 +18,31 @@ public class MetricsService {
 
     /**
      * Increment API call counter
-     * Metric name: csye6225_api_<endpoint>_<method>_count
-     * Example: csye6225_api_healthz_get_count
+     * Metric name: api.calls.count
+     * Tags: endpoint, method
+     * Example in CloudWatch: api.calls.count with dimensions [endpoint=/healthz, method=GET]
      */
     public void incrementApiCounter(String endpoint, String method) {
-        String metricName = String.format("csye6225_api%s_%s_count",
-                endpoint.replace("/", "_"),
-                method.toLowerCase());
-
-        Counter.builder(metricName)
+        Counter.builder("api.calls.count")
                 .tag("endpoint", endpoint)
-                .tag("method", method)
-                .description("Number of API calls")
+                .tag("method", method.toUpperCase())
+                .description("Total number of API calls")
                 .register(meterRegistry)
                 .increment();
     }
 
     /**
      * Record API execution time
-     * Metric name: csye6225_api_<endpoint>_<method>_duration
-     * Example: csye6225_api_healthz_get_duration
+     * Metric name: api.response.time
+     * Tags: endpoint, method
+     * Example in CloudWatch: api.response.time with dimensions [endpoint=/v1/user, method=POST]
      */
     public void recordApiTime(String endpoint, String method, long startTime) {
         long duration = System.currentTimeMillis() - startTime;
-        String metricName = String.format("csye6225_api%s_%s_duration",
-                endpoint.replace("/", "_"),
-                method.toLowerCase());
 
-        Timer.builder(metricName)
+        Timer.builder("api.response.time")
                 .tag("endpoint", endpoint)
-                .tag("method", method)
+                .tag("method", method.toUpperCase())
                 .description("API response time in milliseconds")
                 .register(meterRegistry)
                 .record(duration, TimeUnit.MILLISECONDS);
@@ -55,33 +50,31 @@ public class MetricsService {
 
     /**
      * Record database query time
-     * Metric name: csye6225_database_<operation>_duration
-     * Example: csye6225_database_select_duration
+     * Metric name: database.query.time
+     * Tags: operation
+     * Example in CloudWatch: database.query.time with dimension [operation=SELECT]
      */
     public void recordDbQueryTime(String operation, long startTime) {
         long duration = System.currentTimeMillis() - startTime;
-        String metricName = String.format("csye6225_database_%s_duration",
-                operation.toLowerCase());
 
-        Timer.builder(metricName)
-                .tag("operation", operation)
-                .description("Database query time in milliseconds")
+        Timer.builder("database.query.time")
+                .tag("operation", operation.toUpperCase())
+                .description("Database query execution time in milliseconds")
                 .register(meterRegistry)
                 .record(duration, TimeUnit.MILLISECONDS);
     }
 
     /**
      * Record S3 operation time
-     * Metric name: csye6225_s3_<operation>_duration
-     * Example: csye6225_s3_putobject_duration
+     * Metric name: s3.operation.time
+     * Tags: operation
+     * Example in CloudWatch: s3.operation.time with dimension [operation=upload]
      */
     public void recordS3OperationTime(String operation, long startTime) {
         long duration = System.currentTimeMillis() - startTime;
-        String metricName = String.format("csye6225_s3_%s_duration",
-                operation.toLowerCase());
 
-        Timer.builder(metricName)
-                .tag("operation", operation)
+        Timer.builder("s3.operation.time")
+                .tag("operation", operation.toLowerCase())
                 .description("S3 operation time in milliseconds")
                 .register(meterRegistry)
                 .record(duration, TimeUnit.MILLISECONDS);
@@ -89,30 +82,28 @@ public class MetricsService {
 
     /**
      * Increment database operation counter
-     * Metric name: csye6225_database_<operation>_count
+     * Metric name: database.operations.count
+     * Tags: operation
+     * Example in CloudWatch: database.operations.count with dimension [operation=INSERT]
      */
     public void incrementDbCounter(String operation) {
-        String metricName = String.format("csye6225_database_%s_count",
-                operation.toLowerCase());
-
-        Counter.builder(metricName)
-                .tag("operation", operation)
-                .description("Number of database operations")
+        Counter.builder("database.operations.count")
+                .tag("operation", operation.toUpperCase())
+                .description("Total number of database operations")
                 .register(meterRegistry)
                 .increment();
     }
 
     /**
      * Increment S3 operation counter
-     * Metric name: csye6225_s3_<operation>_count
+     * Metric name: s3.operations.count
+     * Tags: operation
+     * Example in CloudWatch: s3.operations.count with dimension [operation=upload]
      */
     public void incrementS3Counter(String operation) {
-        String metricName = String.format("csye6225_s3_%s_count",
-                operation.toLowerCase());
-
-        Counter.builder(metricName)
-                .tag("operation", operation)
-                .description("Number of S3 operations")
+        Counter.builder("s3.operations.count")
+                .tag("operation", operation.toLowerCase())
+                .description("Total number of S3 operations")
                 .register(meterRegistry)
                 .increment();
     }

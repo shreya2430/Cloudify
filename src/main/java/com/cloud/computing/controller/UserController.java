@@ -105,7 +105,7 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
 
         } catch (UserAlreadyExistsException e) {
-            logger.error("User creation failed: {}", e.getMessage());
+            logger.error("User creation failed: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during user creation: ", e);
@@ -158,7 +158,7 @@ public class UserController {
             return ResponseEntity.ok(user);
 
         } catch (UserNotFoundException e) {
-            logger.error("User not found: {}", e.getMessage());
+            logger.error("User not found: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during user retrieval: ", e);
@@ -206,10 +206,10 @@ public class UserController {
             return ResponseEntity.noContent().build();
 
         } catch (UserNotFoundException e) {
-            logger.error("User not found: {}", e.getMessage());
+            logger.error("User not found: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (UsernameChangeNotAllowedException e) {
-            logger.error("Username change not allowed: {}", e.getMessage());
+            logger.error("Username change not allowed: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during user update: ", e);
