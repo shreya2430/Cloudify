@@ -27,6 +27,8 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     /**
      * Handle unsupported HTTP methods
      */
@@ -34,6 +36,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException ex,
             HttpServletRequest request) {
+
+        logger.warn("Method not supported: {} on {}", ex.getMethod(), request.getRequestURI());
 
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.METHOD_NOT_ALLOWED.value(),
@@ -53,6 +57,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(
             HttpMediaTypeNotSupportedException ex,
             HttpServletRequest request) {
+
+        logger.warn("Unsupported media type: {} on {}", ex.getContentType(), request.getRequestURI());
 
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.UNSUPPORTED_MEDIA_TYPE.value(),
@@ -79,6 +85,9 @@ public class GlobalExceptionHandler {
         if (ex.getCause() instanceof UnrecognizedPropertyException) {
             UnrecognizedPropertyException upe = (UnrecognizedPropertyException) ex.getCause();
             message = "Unknown field '" + upe.getPropertyName() + "' is not allowed";
+            logger.warn("Unknown field '{}' in request to {}", upe.getPropertyName(), request.getRequestURI());
+        } else {
+            logger.error("Malformed JSON in request to {}", request.getRequestURI(), ex);
         }
 
         ErrorResponse errorResponse = new ErrorResponse(
@@ -106,6 +115,8 @@ public class GlobalExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(", "));
 
+        logger.warn("Validation failed on {}: {}", request.getRequestURI(), validationErrors);
+
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
@@ -121,6 +132,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException ex,
             HttpServletRequest request) {
+
+        logger.error("Data integrity violation on {}: {}", request.getRequestURI(), ex.getMessage(), ex);
 
         String message = "User with this email already exists";
 
@@ -145,6 +158,8 @@ public class GlobalExceptionHandler {
                 .map(violation -> violation.getMessage())
                 .collect(Collectors.joining(", "));
 
+        logger.warn("Constraint violation on {}: {}", request.getRequestURI(), message);
+
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
@@ -155,34 +170,13 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
-    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Void> handleAllExceptions(Exception ex, HttpServletRequest request) {
-        // Print the full exception chain
-        logger.error("======= EXCEPTION DETAILS =======");
-        logger.error("Request URI: {}", request.getRequestURI());
-        logger.error("Exception class: {}", ex.getClass().getName());
-        logger.error("Exception message: {}", ex.getMessage());
-
-        Throwable cause = ex.getCause();
-        int level = 1;
-        while (cause != null) {
-            logger.error("Cause level {}: {} - {}", level, cause.getClass().getName(), cause.getMessage());
-            cause = cause.getCause();
-            level++;
-        }
-        logger.error("=================================");
-
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
-    }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleMaxSizeException(
-            MaxUploadSizeExceededException e,
+            MaxUploadSizeExceededException ex,
             HttpServletRequest request) {
 
-        System.err.println("File size exceeded: " + e.getMessage());
+        logger.warn("File size exceeded on {}: {}", request.getRequestURI(), ex.getMessage());
 
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
@@ -193,5 +187,14 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    /**
+     * Catch-all exception handler for unexpected errors
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Void> handleAllExceptions(Exception ex, HttpServletRequest request) {
+        logger.error("Unexpected error on {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
     }
 }

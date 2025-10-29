@@ -94,7 +94,7 @@ public class ProductController {
             return ResponseEntity.status(HttpStatus.CREATED).body(product);
 
         } catch (ProductAlreadyExistsException | IllegalArgumentException e) {
-            logger.error("Product creation failed: {}", e.getMessage());
+            logger.error("Product creation failed: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), httpRequest.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during product creation: ", e);
@@ -204,13 +204,13 @@ public class ProductController {
             return ResponseEntity.noContent().build();
 
         } catch (ProductNotFoundException e) {
-            logger.error("Product not found during update: {}", e.getMessage());
+            logger.error("Product not found during update: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), httpRequest.getRequestURI());
         } catch (UnauthorizedProductAccessException e) {
-            logger.error("Unauthorized product access during update: {}", e.getMessage());
+            logger.error("Unauthorized product access during update: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), httpRequest.getRequestURI());
         } catch (ProductAlreadyExistsException e) {
-            logger.error("Product already exists during update: {}", e.getMessage());
+            logger.error("Product already exists during update: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), httpRequest.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during product update for productId {}: ", productId, e);
@@ -254,13 +254,13 @@ public class ProductController {
             return ResponseEntity.noContent().build();
 
         } catch (ProductNotFoundException e) {
-            logger.error("Product not found during patch: {}", e.getMessage());
+            logger.error("Product not found during patch: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), httpRequest.getRequestURI());
         } catch (UnauthorizedProductAccessException e) {
-            logger.error("Unauthorized product access during patch: {}", e.getMessage());
+            logger.error("Unauthorized product access during patch: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), httpRequest.getRequestURI());
         } catch (ProductAlreadyExistsException | IllegalArgumentException e) {
-            logger.error("Product patch failed: {}", e.getMessage());
+            logger.error("Product patch failed: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), httpRequest.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during product patch for productId {}: ", productId, e);
@@ -309,10 +309,10 @@ public class ProductController {
             return ResponseEntity.noContent().build();
 
         } catch (ProductNotFoundException e) {
-            logger.error("Product not found during deletion: {}", e.getMessage());
+            logger.error("Product not found during deletion: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (UnauthorizedProductAccessException e) {
-            logger.error("Unauthorized product access during deletion: {}", e.getMessage());
+            logger.error("Unauthorized product access during deletion: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during product deletion for productId {}: ", productId, e);

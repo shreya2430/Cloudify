@@ -48,7 +48,7 @@ public class CustomBasicAuthProvider implements AuthenticationProvider {
             throw e;
         } catch (Exception e) {
             // Everything else (database errors, unexpected errors) becomes 503
-            logger.error("Service error during authentication: {}", e.getMessage());
+            logger.error("Service error during authentication: {}", e.getMessage(), e);
             throw new AuthenticationServiceException("Service temporarily unavailable", e);
         }
     }

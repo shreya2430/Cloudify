@@ -82,13 +82,13 @@ public class ImageController {
             return ResponseEntity.status(HttpStatus.CREATED).body(imageResponse);
 
         } catch (ProductNotFoundException e) {
-            logger.error("Product not found during image upload: {}", e.getMessage());
+            logger.error("Product not found during image upload: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (UnauthorizedProductAccessException e) {
-            logger.error("Unauthorized product access during image upload: {}", e.getMessage());
+            logger.error("Unauthorized product access during image upload: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), request.getRequestURI());
         } catch (InvalidFileTypeException | IllegalArgumentException e) {
-            logger.error("Invalid file type or argument during image upload: {}", e.getMessage());
+            logger.error("Invalid file type or argument during image upload: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during image upload for productId {}: ", productId, e);
@@ -137,7 +137,7 @@ public class ImageController {
             return ResponseEntity.ok(images);
 
         } catch (ProductNotFoundException e) {
-            logger.error("Product not found during image retrieval: {}", e.getMessage());
+            logger.error("Product not found during image retrieval: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during image list retrieval for productId {}: ", productId, e);
@@ -187,7 +187,7 @@ public class ImageController {
             return ResponseEntity.ok(image);
 
         } catch (ProductNotFoundException | ImageNotFoundException e) {
-            logger.error("Product or image not found: {}", e.getMessage());
+            logger.error("Product or image not found: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during image detail retrieval for productId {}, imageId {}: ",
@@ -234,10 +234,10 @@ public class ImageController {
             return ResponseEntity.noContent().build();
 
         } catch (ProductNotFoundException | ImageNotFoundException e) {
-            logger.error("Product or image not found during deletion: {}", e.getMessage());
+            logger.error("Product or image not found during deletion: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.NOT_FOUND, e.getMessage(), request.getRequestURI());
         } catch (UnauthorizedProductAccessException | UnauthorizedImageAccessException e) {
-            logger.error("Unauthorized access during image deletion: {}", e.getMessage());
+            logger.error("Unauthorized access during image deletion: {}", e.getMessage(), e);
             return createErrorResponse(HttpStatus.FORBIDDEN, e.getMessage(), request.getRequestURI());
         } catch (Exception e) {
             logger.error("Service unavailable during image deletion for productId {}, imageId {}: ",
