@@ -16,40 +16,104 @@ public class MetricsService {
         this.meterRegistry = meterRegistry;
     }
 
-    // Increment API call counter
+    /**
+     * Increment API call counter
+     * Metric name: csye6225_api_<endpoint>_<method>_count
+     * Example: csye6225_api_healthz_get_count
+     */
     public void incrementApiCounter(String endpoint, String method) {
-        Counter.builder("api.calls")
+        String metricName = String.format("csye6225_api%s_%s_count",
+                endpoint.replace("/", "_"),
+                method.toLowerCase());
+
+        Counter.builder(metricName)
                 .tag("endpoint", endpoint)
                 .tag("method", method)
+                .description("Number of API calls")
                 .register(meterRegistry)
                 .increment();
     }
 
-    // Record API execution time
+    /**
+     * Record API execution time
+     * Metric name: csye6225_api_<endpoint>_<method>_duration
+     * Example: csye6225_api_healthz_get_duration
+     */
     public void recordApiTime(String endpoint, String method, long startTime) {
         long duration = System.currentTimeMillis() - startTime;
-        Timer.builder("api.response.time")
+        String metricName = String.format("csye6225_api%s_%s_duration",
+                endpoint.replace("/", "_"),
+                method.toLowerCase());
+
+        Timer.builder(metricName)
                 .tag("endpoint", endpoint)
                 .tag("method", method)
+                .description("API response time in milliseconds")
                 .register(meterRegistry)
                 .record(duration, TimeUnit.MILLISECONDS);
     }
 
-    // Record database query time
+    /**
+     * Record database query time
+     * Metric name: csye6225_database_<operation>_duration
+     * Example: csye6225_database_select_duration
+     */
     public void recordDbQueryTime(String operation, long startTime) {
         long duration = System.currentTimeMillis() - startTime;
-        Timer.builder("db.query.time")
+        String metricName = String.format("csye6225_database_%s_duration",
+                operation.toLowerCase());
+
+        Timer.builder(metricName)
                 .tag("operation", operation)
+                .description("Database query time in milliseconds")
                 .register(meterRegistry)
                 .record(duration, TimeUnit.MILLISECONDS);
     }
 
-    // Record S3 operation time
+    /**
+     * Record S3 operation time
+     * Metric name: csye6225_s3_<operation>_duration
+     * Example: csye6225_s3_putobject_duration
+     */
     public void recordS3OperationTime(String operation, long startTime) {
         long duration = System.currentTimeMillis() - startTime;
-        Timer.builder("s3.operation.time")
+        String metricName = String.format("csye6225_s3_%s_duration",
+                operation.toLowerCase());
+
+        Timer.builder(metricName)
                 .tag("operation", operation)
+                .description("S3 operation time in milliseconds")
                 .register(meterRegistry)
                 .record(duration, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * Increment database operation counter
+     * Metric name: csye6225_database_<operation>_count
+     */
+    public void incrementDbCounter(String operation) {
+        String metricName = String.format("csye6225_database_%s_count",
+                operation.toLowerCase());
+
+        Counter.builder(metricName)
+                .tag("operation", operation)
+                .description("Number of database operations")
+                .register(meterRegistry)
+                .increment();
+    }
+
+    /**
+     * Increment S3 operation counter
+     * Metric name: csye6225_s3_<operation>_count
+     */
+    public void incrementS3Counter(String operation) {
+        String metricName = String.format("csye6225_s3_%s_count",
+                operation.toLowerCase());
+
+        Counter.builder(metricName)
+                .tag("operation", operation)
+                .description("Number of S3 operations")
+                .register(meterRegistry)
+                .increment();
     }
 }
