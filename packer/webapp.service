@@ -7,7 +7,10 @@ Type=simple
 User=csye6225
 Group=csye6225
 
-# Read environment variables from file created by user data
+# Set log path for production
+Environment="LOG_PATH=/opt/csye6225/logs"
+
+# Read database and S3 environment variables from file created by user data
 EnvironmentFile=/opt/csye6225/webapp.env
 
 # Working directory and executable
@@ -22,9 +25,9 @@ RestartSec=10
 NoNewPrivileges=true
 PrivateTmp=true
 
-# Logging to file (CloudWatch will pick it up)
-StandardOutput=append:/opt/csye6225/logs/application.log
-StandardError=append:/opt/csye6225/logs/application.log
+# Logging to journald (Spring Boot will write to file via logback)
+StandardOutput=journal
+StandardError=journal
 SyslogIdentifier=webapp
 
 [Install]

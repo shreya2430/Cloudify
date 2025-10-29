@@ -67,6 +67,7 @@ public class S3Service {
         try {
             s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(inputStream, contentLength));
             logger.info("S3 putObject successful: key={}, size={} bytes", s3Key, contentLength);
+            metricsService.incrementS3Counter("putObject");
         } finally {
             metricsService.recordS3OperationTime("putObject", s3StartTime);
         }
@@ -88,6 +89,7 @@ public class S3Service {
         try {
             s3Client.deleteObject(deleteObjectRequest);
             logger.info("S3 deleteObject successful: key={}", s3Key);
+            metricsService.incrementS3Counter("deleteObject");
         } finally {
             metricsService.recordS3OperationTime("deleteObject", s3StartTime);
         }
