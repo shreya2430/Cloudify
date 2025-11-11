@@ -1,6 +1,7 @@
 package com.cloud.computing;
 
 import com.cloud.computing.config.TestMetricsConfig;
+import com.cloud.computing.config.TestSnsConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +16,7 @@ import java.time.Instant;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(locations = "classpath:application.properties")
-@Import(TestMetricsConfig.class)
+@Import({TestMetricsConfig.class, TestSnsConfig.class})
 public abstract class BaseIntegrationTest {
 
     @Autowired

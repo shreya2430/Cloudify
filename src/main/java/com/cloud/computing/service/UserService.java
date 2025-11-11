@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 public class UserService {
@@ -22,11 +23,16 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final MetricsService metricsService;
+    private final SnsService snsService;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, MetricsService metricsService) {
+    public UserService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       MetricsService metricsService,
+                       SnsService snsService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.metricsService = metricsService;
+        this.snsService = snsService;
     }
 
     public UserResponse createUser(UserCreateRequest request) {
@@ -44,13 +50,29 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
-
         user.setAccountCreated(now);
         user.setAccountUpdated(now);
+
+        // ========== ADD EMAIL VERIFICATION FIELDS ==========
+        String verificationToken = UUID.randomUUID().toString();
+        Instant tokenExpiry = now.plusSeconds(60);  // 1 minute from now
+
+        user.setVerificationToken(verificationToken);
+        user.setTokenExpiry(tokenExpiry);
+        user.setEmailVerified(false);
+        // ==================================================
 
         dbStartTime = System.currentTimeMillis();
         User savedUser = userRepository.save(user);
         metricsService.recordDbQueryTime("saveUser", dbStartTime);
+
+        // ========== PUBLISH TO SNS ==========
+        snsService.publishUserVerificationMessage(
+                savedUser.getUsername(),
+                verificationToken,
+                savedUser.getFirstName()
+        );
+        // ====================================
 
         logger.info("User created: username={}, userId={}", savedUser.getUsername(), savedUser.getId());
         return toUserResponse(savedUser);
@@ -108,6 +130,42 @@ public class UserService {
         metricsService.recordDbQueryTime("findUserByUsername", dbStartTime);
 
         return toUserResponse(user);
+    }
+
+    // ========== METHOD FOR EMAIL VERIFICATION ==========
+    public void verifyEmail(String email, String token) {
+        long dbStartTime = System.currentTimeMillis();
+        User user = userRepository.findByUsernameIgnoreCase(email)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        metricsService.recordDbQueryTime("findUserByUsername", dbStartTime);
+
+        // Check if already verified
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            logger.info("Email already verified for user: {}", email);
+            return;  // Already verified, nothing to do
+        }
+
+        // Check if token matches
+        if (token == null || !token.equals(user.getVerificationToken())) {
+            throw new IllegalArgumentException("Invalid verification token");
+        }
+
+        // Check if token expired
+        if (user.getTokenExpiry() == null || Instant.now().isAfter(user.getTokenExpiry())) {
+            throw new IllegalArgumentException("Verification token has expired");
+        }
+
+        // Mark as verified
+        user.setEmailVerified(true);
+        user.setVerificationToken(null);
+        user.setTokenExpiry(null);
+        user.setAccountUpdated(Instant.now());
+
+        dbStartTime = System.currentTimeMillis();
+        userRepository.save(user);
+        metricsService.recordDbQueryTime("verifyEmail", dbStartTime);
+
+        logger.info("Email verified successfully for user: {}", email);
     }
 
     private UserResponse toUserResponse(User user) {

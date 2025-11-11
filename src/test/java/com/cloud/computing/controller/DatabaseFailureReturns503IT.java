@@ -1,6 +1,7 @@
 package com.cloud.computing.controller;
 
 import com.cloud.computing.config.TestMetricsConfig;
+import com.cloud.computing.config.TestSnsConfig;
 import com.cloud.computing.dto.UserCreateRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -20,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(locations = "classpath:application.properties")
-@Import(TestMetricsConfig.class)
-class DatabaseFailureReturns503IT {  // DON'T extend BaseIntegrationTest
+@Import({TestMetricsConfig.class, TestSnsConfig.class})
+class DatabaseFailureReturns503IT {
 
     @LocalServerPort
     private int port;

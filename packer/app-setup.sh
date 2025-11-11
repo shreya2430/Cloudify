@@ -52,6 +52,17 @@ sudo mkdir -p /opt/csye6225/logs
 sudo chown csye6225:csye6225 /opt/csye6225/logs
 sudo chmod 755 /opt/csye6225/logs
 
+# ========== NEW: Install AWS CLI v2 ==========
+echo "Step 6.5: Installing AWS CLI v2..."
+sudo apt-get install -y unzip curl
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+unzip awscliv2.zip
+sudo ./aws/install
+aws --version
+rm -rf awscliv2.zip aws/
+echo "AWS CLI v2 installed successfully"
+# ============================================
+
 # Cleanup
 echo "Step 7: Cleanup..."
 sudo rm -f /tmp/webapp.jar /tmp/webapp.service

@@ -22,6 +22,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/v1/user")
@@ -217,6 +218,71 @@ public class UserController {
         } finally {
             metricsService.recordApiTime(endpoint, method, startTime);
             logger.debug("PUT {} completed in {}ms", endpoint, System.currentTimeMillis() - startTime);
+        }
+    }
+
+    /**
+     * Verify user email with token
+     * GET /v1/user/verify?email=xxx&token=xxx
+     */
+    @GetMapping("/verify")
+    public ResponseEntity<?> verifyEmail(@RequestParam String email,
+                                         @RequestParam String token,
+                                         HttpServletRequest request) {
+        long startTime = System.currentTimeMillis();
+        String endpoint = "/v1/user/verify";
+        String method = "GET";
+
+        logger.info("GET request received at {} for email: {}", endpoint, email);
+        metricsService.incrementApiCounter(endpoint, method);
+
+        try {
+            // Reject Authorization header on public endpoint
+            String authz = request.getHeader("Authorization");
+            if (authz != null && !authz.isBlank()) {
+                logger.warn("Authorization header provided on public endpoint: {}", endpoint);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Authorization header is not allowed for this public endpoint",
+                        request.getRequestURI());
+            }
+
+            // Validate input
+            if (email == null || email.isBlank()) {
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Email parameter is required", request.getRequestURI());
+            }
+
+            if (token == null || token.isBlank()) {
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Token parameter is required", request.getRequestURI());
+            }
+
+            if (hasRequestBody(request)) {
+                logger.warn("Request body provided in GET request at {}", endpoint);
+                return createErrorResponse(HttpStatus.BAD_REQUEST,
+                        "Request body is not allowed for GET requests", request.getRequestURI());
+            }
+
+            // Verify email
+            userService.verifyEmail(email, token);
+            logger.info("Email verified successfully: {}", email);
+
+            return ResponseEntity.ok(Map.of("message", "Email verified successfully"));
+
+        } catch (UserNotFoundException e) {
+            logger.error("User not found during verification: {}", e.getMessage());
+            return createErrorResponse(HttpStatus.NOT_FOUND,
+                    "User not found", request.getRequestURI());
+        } catch (IllegalArgumentException e) {
+            logger.error("Email verification failed: {}", e.getMessage());
+            return createErrorResponse(HttpStatus.BAD_REQUEST,
+                    e.getMessage(), request.getRequestURI());
+        } catch (Exception e) {
+            logger.error("Service unavailable during email verification: ", e);
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        } finally {
+            metricsService.recordApiTime(endpoint, method, startTime);
+            logger.debug("GET {} completed in {}ms", endpoint, System.currentTimeMillis() - startTime);
         }
     }
 
