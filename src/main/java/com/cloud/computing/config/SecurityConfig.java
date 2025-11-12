@@ -48,6 +48,7 @@ public class SecurityConfig {
                         // ========== USER ENDPOINTS ==========
 
                         .requestMatchers(HttpMethod.POST, "/v1/user").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/user/verify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v1/user/*").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/v1/user/*").authenticated()
                         .requestMatchers(HttpMethod.HEAD, "/v1/user/**").denyAll()
