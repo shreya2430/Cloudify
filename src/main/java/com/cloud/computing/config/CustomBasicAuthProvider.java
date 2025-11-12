@@ -1,6 +1,7 @@
 package com.cloud.computing.config;
 
 import com.cloud.computing.entity.User;
+import com.cloud.computing.exception.AccountNotVerifiedException;
 import com.cloud.computing.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,11 +41,17 @@ public class CustomBasicAuthProvider implements AuthenticationProvider {
                 throw new BadCredentialsException("Invalid username or password");
             }
 
+            // CHECK IF EMAIL IS VERIFIED
+            if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+                logger.warn("Unverified user attempted to login: {}", username);
+                throw new AccountNotVerifiedException("FORBIDDEN - You have not verified your email address.");
+            }
+
             var principal = new UserPrincipal(user.getId(), user.getUsername());
             return new UsernamePasswordAuthenticationToken(principal, null, Collections.emptyList());
 
-        } catch (BadCredentialsException e) {
-            // authentication failures through as 401
+        } catch (BadCredentialsException | AccountNotVerifiedException e) {
+            // Authentication failures through as 401
             throw e;
         } catch (Exception e) {
             // Everything else (database errors, unexpected errors) becomes 503

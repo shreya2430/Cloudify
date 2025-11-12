@@ -176,7 +176,8 @@ public class UserService {
                 user.getFirstName(),
                 user.getLastName(),
                 user.getAccountCreated().toString(),
-                user.getAccountUpdated().toString()
+                user.getAccountUpdated().toString(),
+                user.getEmailVerified()
         );
     }
 }

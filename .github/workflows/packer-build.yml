@@ -116,3 +116,53 @@ jobs:
             --image-id ${{ steps.get-ami.outputs.ami_id }} \
             --attribute launchPermission \
             --region ${{ secrets.AWS_REGION }}
+
+      # ========== DEMO DEPLOYMENT ==========
+      - name: Configure AWS Credentials for DEMO
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID_DEMO }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY_DEMO }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Create Launch Template Version in DEMO
+        id: launch-template
+        run: |
+          aws ec2 create-launch-template-version \
+            --launch-template-name csye6225_asg \
+            --source-version '$Latest' \
+            --launch-template-data "{\"ImageId\":\"${{ steps.get-ami.outputs.ami_id }}\"}"
+          
+          aws ec2 modify-launch-template \
+            --launch-template-name csye6225_asg \
+            --default-version '$Latest'
+
+      - name: Start Instance Refresh in DEMO
+        id: instance-refresh
+        run: |
+          REFRESH_ID=$(aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name demo-asg \
+            --preferences MinHealthyPercentage=50,InstanceWarmup=300 \
+            --query 'InstanceRefreshId' \
+            --output text)
+          echo "refresh_id=$REFRESH_ID" >> $GITHUB_OUTPUT
+
+      - name: Wait for Instance Refresh
+        run: |
+          while true; do
+            STATUS=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name demo-asg \
+              --instance-refresh-ids ${{ steps.instance-refresh.outputs.refresh_id }} \
+              --query 'InstanceRefreshes[0].Status' \
+              --output text)
+          
+            echo "Status: $STATUS"
+          
+            if [ "$STATUS" = "Successful" ]; then
+              exit 0
+            elif [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Cancelled" ]; then
+              exit 1
+            fi
+          
+            sleep 30
+          done
