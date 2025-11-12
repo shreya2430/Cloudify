@@ -152,6 +152,7 @@ public class UserService {
 
         // Check if token expired
         if (user.getTokenExpiry() == null || Instant.now().isAfter(user.getTokenExpiry())) {
+            logger.warn("Verification token expired for user: {}, expiry was: {}", email, user.getTokenExpiry());
             throw new IllegalArgumentException("Verification token has expired");
         }
 
