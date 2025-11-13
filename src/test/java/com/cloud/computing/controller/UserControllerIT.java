@@ -619,6 +619,10 @@ class UserControllerIT extends BaseIntegrationTest {
             HttpEntity<String> entity = new HttpEntity<>(objectMapper.writeValueAsString(request), headers);
 
             ResponseEntity<UserResponse> response = restTemplate.exchange(url, HttpMethod.POST, entity, UserResponse.class);
+
+            //  Verify user immediately for tests
+            verifyTestUser(email);
+
             return response.getBody();
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to create test user", e);

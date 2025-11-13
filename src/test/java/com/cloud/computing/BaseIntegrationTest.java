@@ -2,6 +2,8 @@ package com.cloud.computing;
 
 import com.cloud.computing.config.TestMetricsConfig;
 import com.cloud.computing.config.TestSnsConfig;
+import com.cloud.computing.entity.User;
+import com.cloud.computing.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,10 @@ public abstract class BaseIntegrationTest {
     protected int port;
 
     private Instant testStartTime;
+
+    @Autowired
+    protected UserRepository userRepository;
+
 
     @BeforeEach
     void setUp() {
@@ -63,6 +69,14 @@ public abstract class BaseIntegrationTest {
         } catch (Exception e) {
             System.err.println("WARNING: Failed to clean up test data: " + e.getMessage());
         }
+    }
+
+
+    protected void verifyTestUser(String email) {
+        User user = userRepository.findByUsernameIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("User not found for verification"));
+        user.setEmailVerified(true);
+        userRepository.save(user);
     }
 
     /**

@@ -14,6 +14,8 @@ public record UserResponse(
     @JsonProperty("account_created")
     String accountCreated,
     @JsonProperty("account_updated")
-    String accountUpdated
+    String accountUpdated,
+    @JsonProperty("email_verified")
+    Boolean emailVerified
 ) {
 }

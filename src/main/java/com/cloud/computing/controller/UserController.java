@@ -238,13 +238,13 @@ public class UserController {
 
         try {
             // Reject Authorization header on public endpoint
-            String authz = request.getHeader("Authorization");
-            if (authz != null && !authz.isBlank()) {
-                logger.warn("Authorization header provided on public endpoint: {}", endpoint);
-                return createErrorResponse(HttpStatus.BAD_REQUEST,
-                        "Authorization header is not allowed for this public endpoint",
-                        request.getRequestURI());
-            }
+//            String authz = request.getHeader("Authorization");
+//            if (authz != null && !authz.isBlank()) {
+//                logger.warn("Authorization header provided on public endpoint: {}", endpoint);
+//                return createErrorResponse(HttpStatus.BAD_REQUEST,
+//                        "Authorization header is not allowed for this public endpoint",
+//                        request.getRequestURI());
+//            }
 
             // Validate input
             if (email == null || email.isBlank()) {

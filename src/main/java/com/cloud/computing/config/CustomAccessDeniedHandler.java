@@ -1,5 +1,6 @@
 package com.cloud.computing.config;
 
+import com.cloud.computing.exception.AccountNotVerifiedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -25,6 +26,20 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
         String uri = request.getRequestURI();
 
         logger.error("Access denied at {} [{}]: {}", uri, method, accessDeniedException.getMessage());
+
+        // Handle email not verified case
+        if (accessDeniedException instanceof AccountNotVerifiedException) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            response.setContentType("application/json");
+            response.getWriter().write(String.format(
+                    "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"%s\",\"timestamp\":\"%s\",\"path\":\"%s\"}",
+                    accessDeniedException.getMessage(),
+                    java.time.Instant.now(),
+                    uri
+            ));
+            response.getWriter().flush();
+            return;
+        }
 
         // Check if this is an unsupported HTTP method
         if ("HEAD".equals(method) || "OPTIONS".equals(method) ||

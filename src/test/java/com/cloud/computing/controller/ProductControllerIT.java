@@ -553,16 +553,24 @@ class ProductControllerIT extends BaseIntegrationTest {
         return createTestUser(TEST_EMAIL, TEST_PASSWORD, TEST_FIRST_NAME, TEST_LAST_NAME);
     }
 
-    private UserResponse createTestUser(String email, String password, String firstName, String lastName) throws JsonProcessingException {
-        String url = getBaseUrl() + "/v1/user";
-        UserCreateRequest request = new UserCreateRequest(email, password, firstName, lastName);
+    private UserResponse createTestUser(String email, String password, String firstName, String lastName) {
+        try {
+            String url = getBaseUrl() + "/v1/user";
+            UserCreateRequest request = new UserCreateRequest(email, password, firstName, lastName);
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.add("Content-Type", "application/json");
-        HttpEntity<String> entity = new HttpEntity<>(objectMapper.writeValueAsString(request), headers);
+            HttpHeaders headers = new HttpHeaders();
+            headers.add("Content-Type", "application/json");
+            HttpEntity<String> entity = new HttpEntity<>(objectMapper.writeValueAsString(request), headers);
 
-        ResponseEntity<UserResponse> response = restTemplate.exchange(url, HttpMethod.POST, entity, UserResponse.class);
-        return response.getBody();
+            ResponseEntity<UserResponse> response = restTemplate.exchange(url, HttpMethod.POST, entity, UserResponse.class);
+
+            // Verify user immediately for tests
+            verifyTestUser(email);
+
+            return response.getBody();
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to create test user", e);
+        }
     }
 
     private ProductResponse createTestProduct(UserResponse user, String sku) throws JsonProcessingException {
