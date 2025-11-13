@@ -1,5 +1,6 @@
 package com.cloud.computing.config;
 
+import com.cloud.computing.exception.AccountNotVerifiedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -24,6 +25,20 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 
         String method = request.getMethod();
         String uri = request.getRequestURI();
+
+        // Handle email not verified - return 403
+        if (authException instanceof AccountNotVerifiedException) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            response.setContentType("application/json");
+            response.getWriter().write(String.format(
+                    "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"%s\",\"timestamp\":\"%s\",\"path\":\"%s\"}",
+                    authException.getMessage(),
+                    java.time.Instant.now(),
+                    uri
+            ));
+            response.getWriter().flush();
+            return;
+        }
 
         logger.error("Authentication error at {} [{}]: {}", uri, method, authException.getMessage());
 
