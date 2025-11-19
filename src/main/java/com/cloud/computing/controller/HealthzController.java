@@ -54,7 +54,7 @@ public class HealthzController {
 
             // 4) DB connectivity check
             healthzService.recordHealthz();
-            logger.info("Healthz check passed - database connection successful");
+            logger.info("demo test Healthz check passed - database connection successful");
             return new ResponseEntity<>(null, noCacheHeaders(), HttpStatus.OK);
 
         } catch (Exception e) {
