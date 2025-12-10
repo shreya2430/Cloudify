@@ -1,220 +1,475 @@
-# ASSIGNMENT 1 
-# Health Check Service – PostgreSQL + Java +Spring Boot
+# Cloud-Native Web Application
 
-## Prerequisites To Run the Application:
-## 1. Configure Docker Environment
+A production-grade RESTful API built with Spring Boot, featuring user authentication, product management, and cloud-native architecture deployed on AWS.
 
-- Create a file named .env in the same directory as docker-compose.yml and set:
-- DB_NAME=
-- DB_USER=
-- DB_PASSWORD=
-- DB_PORT=
+## Architecture Overview
 
-- Docker Compose automatically reads this file when you start the container.
+This application is part of a comprehensive cloud infrastructure project featuring:
+- RESTful API with Spring Boot and PostgreSQL
+- AWS S3 integration for image storage
+- SNS event publishing for email verification
+- CloudWatch monitoring and logging
+- Health check endpoints for load balancer integration
+- 90%+ test coverage following TDD practices
 
-## 2. Start PostgreSQL with Docker
-- From the project root run In terminal run this cmd to start PostgreSQL in a Docker container: 
-```sh
-     docker compose up -d
-```
+**Related Repositories:**
+- [Infrastructure (Terraform)](https://github.com/shreya2430/infra-core) - AWS infrastructure automation
+- [Serverless](https://github.com/shreya2430/lambda-email-verification) - Email verification system
 
-## Useful commands:
+## Features
 
-- `docker compose ps`            # check container status
-- `docker compose logs -f db`   # view database logs
-- `docker compose stop`          # stop container (keep data)
-- `docker compose down`        # stop & remove container (keep data)
-- `docker compose down -v`       # stop & remove container and delete data volume (fresh DB)
+### User Management
+- **User Registration** - Create new user accounts with secure password hashing (Bcrypt)
+- **User Authentication** - HTTP Basic Authentication for secure API access
+- **Profile Management** - Update user information with proper authorization
+- **Email Verification** - Automated email verification workflow via SNS
 
+### Product Management
+- **CRUD Operations** - Complete product lifecycle management
+- **Image Upload** - Store product images securely in AWS S3
+- **Inventory Tracking** - Real-time quantity management
+- **Owner Authorization** - Only product owners can modify their products
 
-## 3. Configure IntelliJ Environment Variables
-- In IntelliJ:
-- Run → Edit Configurations → Environment variables, add:
-- DB_HOST=HOST;DB_NAME=NAME;DB_USER=USER;DB_PASSWORD=PASSWORD;DB_PORT=PORT
+### Health Monitoring
+- **Health Check Endpoint** - `/healthz` for load balancer integration
+- **Database Connectivity** - Validates PostgreSQL connection
+- **CloudWatch Integration** - Custom metrics and application logs
 
-## 4. Run the Spring Boot Application
+## Tech Stack
 
-## 5. Test the /healthz Endpoint
-- From Postman -
-- Use this request URL - http://localhost:8080/healthz
-- Method - GET
-- No Body
-- Send the request and check the response.
+- **Backend:** Spring Boot 3.x, Java 17
+- **Database:** PostgreSQL 14
+- **Security:** Spring Security, Bcrypt password hashing
+- **Cloud Services:** AWS S3, AWS SNS, AWS CloudWatch
+- **Testing:** JUnit 5, Mockito, Spring Boot Test
+- **Build Tool:** Maven
+- **Containerization:** Docker, Docker Compose
 
-## To test error scenarios:
-- Database Down – expect HTTP 503 Service Unavailable:
-- stop the Docker container: by running
-- ```docker compose down``` or ```docker compose stop```
-- again hit the endpoint: ```curl -i http://localhost:8080/healthz``` and expect 503 Service Unavailable
-- start docker again using ```docker compose up -d``` and hit endpoint and expect 200 OK again
-
-
-## Old container conflict:
-```docker stop pg14``` && ```docker rm pg14```
-```docker compose up -d```
-
--------------------------------------------------------------------------------------
-# ASSIGNMENT 2
-## RESTful API - User and Product Management
 ## Prerequisites
 
-- Follow the same environment setup and configuration as stated in Assignment 1 above
-- Ensure PostgreSQL is running via Docker Compose
-- Configure the same environment variables in your IDE
+- Java 17 or higher
+- Maven 3.8+
+- Docker & Docker Compose
+- PostgreSQL 14 (via Docker)
+- AWS Account (for S3 and SNS integration)
 
-# API Endpoints
+## Local Development Setup
 
-## User Management
+### 1. Configure Environment Variables
 
-1. Create User
+Create a `.env` file in the project root:
+```env
+DB_NAME=your_database_name
+DB_USER=your_database_user
+DB_PASSWORD=your_secure_password
+DB_PORT=5432
+DB_HOST=localhost
 
-- ```POST /v1/user```
-- Content-Type: application/json
-- No Authorization required
-- Response: 201 Created with user details in JSON format
-```json 
-{
-"email": "user@example.com",
-"password": "securePassword123",
-"first_name": "John",
-"last_name": "Doe"
-} 
-```
-2. Get User Information
-
-- ```GET /v1/user/{userId}```
-- Authorization: Basic [base64(email:password)]
-- Response: 200 OK with user details in JSON format
-
-3. Update User Information
-
-- ```PUT /v1/user/self```
-- Authorization: Basic [base64(email:password)]
-- Content-Type: application/json
-- Response: 204 No Content
-```json
-{
-"first_name": "UpdatedFirstName",
-"last_name": "UpdatedLastName",
-"password": "newPassword123"
-}
-```
-## Product Management
-
-1. Create Product
-
-```POST /v1/product```
-- Authorization: Basic [base64(email:password)]
-- Content-Type: application/json
-- Response: 201 Created with product details in JSON format
-```json
-{
-"name": "Product Name",
-"description": "Product Description",
-"sku": "PROD-12345",
-"manufacturer": "Manufacturer Name",
-"quantity": 10
-}
+AWS_REGION=us-east-1
+AWS_S3_BUCKET_NAME=your-s3-bucket-name
+AWS_SNS_TOPIC_ARN=your-sns-topic-arn
 ```
 
-2. Get Product
-
-```GET /v1/product/{productId}```
-- No Authorization required
-- Response: 200 OK with product details in JSON format
-
-3. Update Product (PUT)
-
-```PUT /v1/product/{productId}```
-- Authorization: Basic [base64(email:password)]
-- Content-Type: application/json
-- All fields must be provided
-- Response: 204 No Content
-
-```json
-{
-"name": "Updated Product Name",
-"description": "Updated Description",
-"sku": "PROD-12345-UPDATED",
-"manufacturer": "Updated Manufacturer",
-"quantity": 15
-}
-```
-
-4. Update Product (PATCH)
-
-```PATCH /v1/product/{productId}```
-- Authorization: Basic [base64(email:password)]
-- Content-Type: application/json
-- Can update one or more fields
-- Response: 204 No Content
-```json
-{
-"quantity": 20
-}
-```
-
-5. Delete Product
-
-```DELETE /v1/product/{productId}```
-- Authorization: Basic [base64(email:password)]
-- Response: 204 No Content
-
-## Deployment to Digital Ocean
-- Follow the steps below to deploy the application to Digital Ocean:
-- Log in to DigitalOcean → Click "Create" → "Droplets"
-- Choose Image: Ubuntu 24.04 LTS
-- Choose Size: Basic plan (2GB RAM recommended)
-- Choose Region: Select closest to you (eg - New York)
-- Authentication:
-  - Select "SSH keys"
-  - Add your existing SSH key (~/.ssh/id_rsa_digitalocean.pub)
-- Click "Create Droplet"
-  - Note the IP address (e.g., 68.183.151.93)
-
-- Upload Project Files to Droplet
-  - Use SCP upload project files to the droplet:
-  - Make sure you have .env file, webapp.zip, and setup.sh script ready.
-  - Run the following commands from your local machine terminal:
-  ```sh
-  scp -i ~/.ssh/id_rsa_digitalocean .env root@YOUR_DROPLET_IP:/tmp/
-  scp -i ~/.ssh/id_rsa_digitalocean webapp.zip root@YOUR_DROPLET_IP:/tmp/
-  scp -i ~/.ssh/id_rsa_digitalocean webapp/scripts/setup.sh root@YOUR_DROPLET_IP:/tmp/
-  ```
-- Connect to Droplet via SSH
-- ```sh
-  ssh -i ~/.ssh/id_rsa_digitalocean root@YOUR_DROPLET_IP
-  ```
-- Verify files are uploaded:
-- ```sh
-  ls -lh /tmp/webapp.zip /tmp/.env /tmp/setup.sh
-  ```
-- If needed, make setup.sh executable:
-- ```sh
-  chmod +x /tmp/setup.sh
-  ```
-- Run Setup Script
-- ```sh
-  bash /tmp/setup.sh /tmp/webapp.zip /tmp/.env
-  ``` 
-- Check User(webappuser) is running the application and not root:
-- ```sh
-  ps aux | grep java
-  # or check with maven command
-  ps aux | grep "mvn spring-boot:run" | grep -v grep | awk '{print $1}'
-  ```
-  
-- Useful commands for server
+### 2. Start PostgreSQL with Docker
 ```bash
-  # connect to server
-    ssh -i ~/.ssh/csye6225-aws ubuntu@$PUBLIC_IP
-  # check service status
-    sudo systemctl status webapp.service
-  # check live logs
-    sudo tail -f /opt/csye6225/logs/application.log -> to check live logs
+# Start PostgreSQL container
+docker compose up -d
+
+# Verify container is running
+docker compose ps
+
+# View database logs
+docker compose logs -f db
 ```
-  
-Thank you for reviewing the README file! If you have any questions or need further assistance, feel free to ask.
-  
 
+### 3. Configure IDE (IntelliJ IDEA)
 
+**Run → Edit Configurations → Environment Variables:**
+```
+DB_HOST=localhost
+DB_NAME=your_database_name
+DB_USER=your_database_user
+DB_PASSWORD=your_secure_password
+DB_PORT=5432
+AWS_REGION=us-east-1
+AWS_S3_BUCKET_NAME=your-s3-bucket-name
+AWS_SNS_TOPIC_ARN=your-sns-topic-arn
+```
+
+### 4. Build and Run
+```bash
+# Build the project
+mvn clean install
+
+# Run the application
+mvn spring-boot:run
+
+# Or run with tests
+mvn clean test spring-boot:run
+```
+
+The application will start on `http://localhost:8080`
+
+## API Endpoints
+
+### Health Check
+```http
+GET /healthz
+```
+**Response:** 
+- `200 OK` - Database connection healthy, no response body
+- `503 Service Unavailable` - Database connection failed
+
+---
+
+### User Endpoints
+
+#### Create User
+```http
+POST /v1/user
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "email": "user@example.com",
+  "password": "SecurePass123!",
+  "first_name": "John",
+  "last_name": "Doe"
+}
+```
+
+**Response:** `201 Created`
+```json
+{
+  "id": "uuid",
+  "email": "user@example.com",
+  "first_name": "John",
+  "last_name": "Doe",
+  "account_created": "2024-12-10T10:30:00Z",
+  "account_updated": "2024-12-10T10:30:00Z"
+}
+```
+
+#### Get User Information
+```http
+GET /v1/user/self
+Authorization: Basic [base64(email:password)]
+```
+
+**Response:** `200 OK` with user details
+
+#### Update User Information
+```http
+PUT /v1/user/self
+Authorization: Basic [base64(email:password)]
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "first_name": "Jane",
+  "last_name": "Smith",
+  "password": "NewSecurePass123!"
+}
+```
+
+**Response:** `204 No Content`
+
+---
+
+### Product Endpoints
+
+#### Create Product
+```http
+POST /v1/product
+Authorization: Basic [base64(email:password)]
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "name": "Laptop",
+  "description": "High-performance laptop",
+  "sku": "LAP-001",
+  "manufacturer": "TechCorp",
+  "quantity": 50
+}
+```
+
+**Response:** `201 Created` with product details
+
+#### Get Product
+```http
+GET /v1/product/{productId}
+```
+
+**Response:** `200 OK` with product details
+
+#### Update Product (Full Update)
+```http
+PUT /v1/product/{productId}
+Authorization: Basic [base64(email:password)]
+Content-Type: application/json
+```
+
+**Response:** `204 No Content`
+
+#### Update Product (Partial Update)
+```http
+PATCH /v1/product/{productId}
+Authorization: Basic [base64(email:password)]
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "quantity": 75
+}
+```
+
+**Response:** `204 No Content`
+
+#### Delete Product
+```http
+DELETE /v1/product/{productId}
+Authorization: Basic [base64(email:password)]
+```
+
+**Response:** `204 No Content`
+
+---
+
+### Image Management
+
+#### Upload Product Image
+```http
+POST /v1/product/{productId}/image
+Authorization: Basic [base64(email:password)]
+Content-Type: multipart/form-data
+```
+
+**Response:** `201 Created` with image metadata
+
+#### Get Product Images
+```http
+GET /v1/product/{productId}/image
+```
+
+**Response:** `200 OK` with list of images
+
+#### Delete Product Image
+```http
+DELETE /v1/product/{productId}/image/{imageId}
+Authorization: Basic [base64(email:password)]
+```
+
+**Response:** `204 No Content`
+
+## Testing
+
+### Run All Tests
+```bash
+mvn test
+```
+
+### Run with Coverage Report
+```bash
+mvn clean test jacoco:report
+```
+
+Coverage report available at: `target/site/jacoco/index.html`
+
+### Test Categories
+- **Unit Tests:** Service layer and utility functions
+- **Integration Tests:** Controller endpoints with database
+- **Repository Tests:** Data access layer validation
+
+**Current Test Coverage:** 90%+
+
+##  Docker Commands
+```bash
+# Start services
+docker compose up -d
+
+# Stop services (keep data)
+docker compose stop
+
+# Stop and remove containers (keep data)
+docker compose down
+
+# Remove everything including data volumes
+docker compose down -v
+
+# View logs
+docker compose logs -f db
+
+# Check status
+docker compose ps
+```
+
+## Security Features
+
+- **Password Hashing:** Bcrypt with salt rounds
+- **Authentication:** HTTP Basic Authentication
+- **Authorization:** Owner-based access control for products
+- **Input Validation:** Request body validation with Spring Validation
+- **SQL Injection Prevention:** JPA/Hibernate parameterized queries
+- **Secrets Management:** Environment variables, no hardcoded credentials
+
+## Monitoring & Logging
+
+### CloudWatch Integration
+- Application logs streamed to CloudWatch Logs
+- Custom metrics for API performance
+- Error tracking and alerting
+
+### Health Checks
+- Database connectivity validation
+- Application readiness checks
+- Liveness probe support
+
+## Deployment
+
+### AWS Deployment (Production)
+
+The application is automatically deployed to AWS using:
+- **CI/CD:** GitHub Actions with Packer for AMI builds
+- **Compute:** EC2 instances in Auto Scaling Groups (2-6 instances)
+- **Load Balancing:** Application Load Balancer with health checks
+- **Database:** RDS PostgreSQL with Multi-AZ deployment
+- **Storage:** S3 for image storage
+- **Monitoring:** CloudWatch for logs and metrics
+
+See [Infrastructure Repository](https://github.com/shreya2430/infra-core) for deployment details.
+
+## Project Structure
+```
+webapp/
+├── src/
+│   ├── main/
+│   │   ├── java/com/webapp/
+│   │   │   ├── config/         # AWS, Security configuration
+│   │   │   ├── controller/     # REST controllers
+│   │   │   ├── dto/            # Data transfer objects
+│   │   │   ├── entity/         # JPA entities
+│   │   │   ├── repository/     # Database repositories
+│   │   │   ├── service/        # Business logic
+│   │   │   └── exception/      # Custom exceptions
+│   │   └── resources/
+│   │       ├── application.properties
+│   │       └── application-dev.properties
+│   └── test/                   # Test classes
+├── scripts/
+│   └── setup.sh               # Deployment script
+├── docker-compose.yml         # Local PostgreSQL setup
+├── .env.example              # Environment variables template
+├── pom.xml                   # Maven configuration
+└── README.md
+```
+
+## Configuration
+
+### Application Properties
+
+Key configurations in `application.properties`:
+```properties
+# Database
+spring.datasource.url=jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+spring.datasource.username=${DB_USER}
+spring.datasource.password=${DB_PASSWORD}
+
+# JPA/Hibernate
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+
+# AWS
+cloud.aws.region.static=${AWS_REGION}
+cloud.aws.s3.bucket=${AWS_S3_BUCKET_NAME}
+cloud.aws.sns.topic.arn=${AWS_SNS_TOPIC_ARN}
+
+# Logging
+logging.level.root=INFO
+logging.level.com.webapp=DEBUG
+```
+
+## Troubleshooting
+
+### Database Connection Issues
+```bash
+# Check if PostgreSQL is running
+docker compose ps
+
+# Restart database
+docker compose restart db
+
+# Check database logs
+docker compose logs db
+```
+
+### Application Won't Start
+```bash
+# Check if port 8080 is already in use
+lsof -i :8080
+
+# Kill process on port 8080
+kill -9 $(lsof -t -i:8080)
+```
+
+### Tests Failing
+```bash
+# Clean and rebuild
+mvn clean install -DskipTests
+
+# Run tests with debug output
+mvn test -X
+```
+
+## API Testing with curl
+```bash
+# Health check
+curl -i http://localhost:8080/healthz
+
+# Create user
+curl -X POST http://localhost:8080/v1/user \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"Test123!","first_name":"Test","last_name":"User"}'
+
+# Get user info
+curl -X GET http://localhost:8080/v1/user/self \
+  -u "test@example.com:Test123!"
+
+# Create product
+curl -X POST http://localhost:8080/v1/product \
+  -u "test@example.com:Test123!" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Laptop","description":"Gaming laptop","sku":"LAP-001","manufacturer":"Dell","quantity":10}'
+```
+
+## Contributing
+
+This is a coursework project for CSYE 6225 - Network Structures and Cloud Computing at Northeastern University.
+
+## License
+
+This project is part of academic coursework and is not licensed for public use.
+
+## Author
+
+**Shreya Wanisha**
+- GitHub: [@shreya2430](https://github.com/shreya2430) [@shreyawanisha](https://github.com/shreyawanisha)
+- LinkedIn: [Shreya Wanisha](https://www.linkedin.com/in/shreya-wanisha/)
+
+## Acknowledgments
+
+- Northeastern University - CSYE 6225 Cloud Computing Course
+- Spring Boot Documentation
+- AWS Documentation
+
+---
+
+**Built with ❤️ for Cloud Computing**
